@@ -1,0 +1,15 @@
+{
+  "name": "koma-olcer",
+  "private": true,
+  "description": "Ney ve ses kayıtlarını AEU 53 komalık sistemde perdeye ve notaya çeviren tarayıcı uygulaması",
+  "scripts": {
+    "build": "node kaynak/build.js",
+    "bundle-soundtouch": "esbuild kaynak/vendor/st_giris.js --bundle --format=iife --global-name=SoundTouchLib --minify --outfile=kaynak/vendor/st_bundle.js",
+    "test": "node test/test.js && node test/test7.js && node test/test8.js"
+  },
+  "devDependencies": {
+    "@soundtouchjs/core": "^2.1.1",
+    "@vexflow-fonts/bravura": "^1.0.2",
+    "esbuild": "^0.28.2"
+  }
+}

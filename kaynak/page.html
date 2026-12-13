@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koma Ölçer</title>
+<meta name="claude:search" content="Türk makam müziği için koma hassasiyetinde perde analiz aracı. Ney ya da ses kaydını yükleyip kesintisiz perde eğrisini, vibratoyu, notaları ve icracının kendi akort profilini Arel-Ezgi-Uzdilek perdeleriyle karşılaştırır. Oynatma çubuğu, yavaş çalma, yakınlaştırılabilir perde izi, akort kayması şeridi ve icra edilen dizi tablosu içerir. Mikrotonal transkripsiyon ve akort ölçer.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bir ses stüdyosu aleti gibi: sakin, kesin, yoğun ama ferah
+   IDEA: perde cetveli + kayıt masası; zaman çizgisinde perde ipi ve üstüne oturan notalar
+   PICTURE: büyük perde okuması ve kayan cetvel; altında yakınlaştırılabilir perde izi
+   COLOUR and TYPE: kamış altını vurgu, mürekkep/kağıt zemin, sapma için kiremit; Rubik, tablo rakamları
+   LAYOUT: tek sütun; ayar şeridi, okuma, iz, dizi, notalar; kayıt yüklüyken altta yapışık oynatma çubuğu */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--panel:light-dark(#f3f1ec,#1c1a17);--line:light-dark(#dcd6cb,#35312b);--ink:light-dark(#1a1714,#f1ece3);--soft:light-dark(#6b645a,#a69d8f);--acc:light-dark(#a8761c,#e0aa4a);--off:light-dark(#c2412b,#ef7259);--ip:light-dark(#3a4f6b,#9fb4d4);--sec:light-dark(#f2e2c0,#3b301d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding:clamp(18px,3.5vw,40px) max(5vw,16px);max-width:1080px;margin:0 auto}
+h1,h2{margin:0;line-height:1.1;text-wrap:balance;font-weight:700}
+h2{font-size:21px}
+.muted{color:var(--soft);font-size:14px}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;white-space:nowrap}
+button.ana{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#121110);font-weight:500}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 10px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* KomaNota: Bravura'nın (SIL OFL 1.1, Steinberg) yalnızca nota anahtarı, nota başı, AEU arızaları ve tr işaretini içeren alt kümesi */
+@font-face{font-family:KomaNota;src:url(data:font/woff2;base64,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) format('woff2')}
+</style>
+</head>
+<body>
+
+<style>
+.ust{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+.ust h1{font-size:clamp(26px,5vw,34px)}
+.ayarlar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
+.ayarlar label{display:grid;gap:2px;font-size:13px;color:var(--soft)}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;border-radius:0;min-height:41px;padding:0 13px;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:500}
+.iyi{color:var(--acc)}.kotu{color:var(--off)}
+.dugmeler{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+#durum{margin-top:10px;min-height:1.5em}
+input[type=file]{display:none}
+.secim{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 4px;cursor:pointer;font-size:15px}
+.secim input{width:22px;height:22px;accent-color:var(--acc)}
+</style>
+<section class="band">
+  <div class="ust">
+    <h1>Koma Ölçer</h1>
+    <div class="ayarlar">
+      <label>Ahenk <select id="ahenk"></select></label>
+      <label>Makam <select id="makam"></select></label>
+      <label>Ayrıntı <span class="seg" id="ayrinti"><button data-v="kaba">Kaba</button><button data-v="orta">Orta</button><button data-v="ince">İnce</button></span></label>
+    </div>
+  </div>
+  <div class="dugmeler">
+    <button id="yukleBtn" class="ana">Kayıt yükle</button>
+    <button id="canli">Canlı dinle</button>
+    <button id="kalibre" hidden>Kalibre et</button>
+    <label class="secim"><input type="checkbox" id="gurultu"> Gürültü azaltma</label>
+    <input type="file" id="dosya" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac,.webm">
+  </div>
+  <div id="durum" class="muted">Bir ses kaydı yükle. Ney, ses ya da herhangi bir tek sesli çalgı olabilir.</div>
+</section>
+
+<style>
+.izbas{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.zoom{display:flex;gap:6px}
+.zoom button{min-width:44px;padding:0 12px}
+.kart{border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.okuma{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 16px;align-items:center;padding:10px 12px 10px 14px;border-bottom:1.5px solid var(--line);background:var(--panel)}
+.okust{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+#perde{font-size:clamp(24px,5vw,34px);font-weight:700;line-height:1.05;letter-spacing:-.01em}
+#perde.bos{color:var(--line)}
+#sapma{font-weight:500;font-size:16px;white-space:nowrap}
+.okalt{font-size:13px;color:var(--soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#yazili:not(:empty)::after{content:" · "}
+.cetvel{position:relative;height:64px}
+.cetvel canvas{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:600px){.okuma{grid-template-columns:1fr;padding:8px 10px;gap:4px}.cetvel{height:52px}#perde{font-size:24px}#sapma{font-size:15px}}
+.iz{display:grid;grid-template-columns:104px minmax(0,1fr);height:430px;background:var(--bg)}
+.iz{overflow:hidden}
+.nota{display:grid;grid-template-columns:104px minmax(0,1fr);height:150px;overflow:hidden;border-top:1.5px solid var(--line);background:var(--bg)}
+.nota .etiket{background:var(--panel);border-right:1px solid var(--line)}
+.nota canvas{display:block;width:100%;height:100%}
+.nalan{position:relative;overflow:hidden;cursor:pointer}
+.kart.g-iz .nota,.kart.g-iz~#notaNot{display:none}
+.kart.g-nota .iz,.kart.g-nota .nota{display:none}
+.partisyon{position:relative;display:none;max-height:72vh;overflow:auto;padding:8px;background:var(--bg);cursor:pointer}
+.partisyon canvas{display:block}
+.kart.g-nota .partisyon{display:block}
+.izbas .seg button{min-height:38px;padding:0 11px}
+@media(max-width:600px){.iz,.nota{grid-template-columns:86px minmax(0,1fr)}.iz{height:min(430px,52vh)}.kart.g-ikisi .iz{height:min(360px,40vh)}.nota{height:140px}}
+.iz .etiket{position:relative;border-right:1px solid var(--line);background:var(--panel)}
+.iz .etiket canvas{display:block;width:100%;height:100%}
+.alan{position:relative;overflow-x:auto;overflow-y:hidden;cursor:pointer;-webkit-overflow-scrolling:touch}
+#genis{height:100%;position:relative}
+#ic{position:sticky;left:0;top:0;display:block}
+.lejant{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}
+.lejant span{display:inline-flex;align-items:center;gap:6px}
+.lejant i{display:inline-block;width:22px;height:0;border-top:2px solid var(--ip)}
+.lejant i.n{border-top:6px solid var(--acc);border-radius:3px}
+.lejant i.p{border-top:2px dashed var(--acc)}
+.lejant i.v{height:10px;border:0;background:var(--acc);opacity:.25;border-radius:2px}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="izbas">
+    <h2 id="izBaslik">Perde izi</h2>
+    <button id="duzAc2" class="izDuz">Düzenle</button>
+    <span class="seg" id="gorunum" role="group" aria-label="Görünüm"><button data-v="iz">İz</button><button data-v="ikisi">İkisi</button><button data-v="nota">Nota</button></span>
+    <div class="zoom" id="zoom" hidden><button id="uzak" aria-label="Uzaklaştır">−</button><button id="yakin" aria-label="Yakınlaştır">+</button><button id="sigdir">Sığdır</button></div>
+  </div>
+  <div class="kart g-ikisi" id="kart">
+  <div class="okuma" aria-live="polite">
+    <div class="oksol"><div class="okust"><span id="perde" class="bos">—</span><span id="sapma">Ses bekleniyor</span></div><div class="okalt"><span id="yazili"></span><span id="bati"></span></div></div>
+    <div class="cetvel"><canvas id="cv"></canvas></div>
+  </div>
+  <div class="iz"><div class="etiket"><canvas id="ek"></canvas></div><div class="alan" id="alan"><div id="genis"><canvas id="ic"></canvas></div></div></div>
+  <div class="imlecBilgi" id="imlecBilgi" aria-live="off"><span class="muted">İmleci grafiğin üzerinde gezdir: o andaki ses ipten okunur ve burada gösterilir.</span></div>
+  <div class="nota"><div class="etiket"><canvas id="nek"></canvas></div><div class="nalan" id="nalan"><canvas id="nc"></canvas></div></div>
+  <div class="partisyon" id="partisyon"></div>
+  </div>
+  <p class="muted" id="notaNot" style="margin:8px 0 0">Grafiğin altındaki porte kayıtla aynı zamanda akar: her nota çalındığı anda, süresine en yakın değerle (dörtlük, sekizlik…) yazılır. Ölçülü, kirişli tam nota için başlıktan Nota görünümünü seç; oradan bir notaya dokununca kayıt o notadan çalar.</p>
+  <div class="lejant muted"><span><i></i>perde ipi</span><span><i style="border-top-style:dashed"></i>tahmini ip</span><span><i class="n"></i>ana nota</span><span><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><rect x="1" y="1" width="20" height="8" rx="4" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>geçiş notası</span><span><i style="border-top:3px solid var(--acc);opacity:.85"></i>süsleme</span><span><i class="v"></i>vibrato genliği</span><span><i class="p"></i>icracının kendi perdesi</span><span><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M1 8L5 2 9 8 13 2 17 8 21 2" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>titreme</span></div>
+  <p class="muted">Notaların üstünde perde adı, altında AEU'dan sapma yazar; sığmayanlar için yakınlaştır. İzin üstüne dokununca kayıt oradan çalar ve o notanın ayrıntısı üstteki şeritte görünür. Canlı dinlemede son 10 saniye görünür.</p>
+</section>
+
+<style>
+.dizi{display:grid;gap:2px}
+.dz{display:grid;grid-template-columns:minmax(0,9em) 4.6em minmax(0,1fr) 7.4em;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.dz.bas{color:var(--soft);font-size:13px;border-bottom-width:1.5px;align-items:end}
+.dz .sag{text-align:right;white-space:nowrap}
+.dz small{display:block;font-size:12px;color:var(--soft)}
+.fark{position:relative;height:22px}
+.fark::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid var(--line)}
+.fark i{position:absolute;top:6px;height:10px;border-radius:3px;background:var(--acc)}
+.fark i.kotu{background:var(--off)}
+.fark b{position:absolute;top:1px;width:2px;height:20px;margin-left:-1px;background:var(--ink);opacity:.55}
+.baglam{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.baglam span{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+.baglam span b{font-weight:500}
+@media(max-width:600px){.dz{grid-template-columns:minmax(0,1fr) 3.6em 4.2em;gap:4px 8px;font-size:14px}.dz .gz{display:none}.dz.bas .uzun{display:none}}
+.dz.bas .kisa{display:none}@media(max-width:600px){.dz.bas .kisa{display:inline}}
+</style>
+<style>
+.tp{display:grid;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--panel)}
+.tp .satir{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+.tp label{display:grid;gap:2px;font-size:13px;color:var(--soft)}
+.tp input[type=number]{width:6.5em;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 10px}
+#tpOzet{font-size:16px}
+#tpOzet b{font-weight:500}
+</style>
+<section class="band" id="tpBolum" hidden style="padding-top:0">
+  <h2 style="margin-bottom:10px">Neyinle birlikte çal</h2>
+  <div class="tp">
+    <div class="satir">
+      <label>Neyim <select id="tpNey"></select></label>
+      <label>Oktav <span class="seg" id="tpOktav"><button data-v="-1">Pes</button><button data-v="0">Yakın</button><button data-v="1">Tiz</button></span></label>
+      <label>İnce ayar (cent) <input id="tpInce" type="number" step="5" min="-100" max="100" value="0" inputmode="numeric"></label>
+    </div>
+    <div id="tpOzet"></div>
+    <div class="satir"><button id="tpAc" class="ana">Transpoze et</button><span class="muted" id="tpDurum"></span></div>
+    <p class="muted" style="margin:0">Kaydın perdesi değişir, hızı değişmez: her perde senin neyindeki aynı perdeye denk gelir (ör. okuyucunun Nevâ'sı senin Nevâ'n olur). Kaydın Rast'ı, kalibrasyondan gelen değerdir; önce karar notasıyla kalibre et. Perde kaydırma: SoundTouch (@soundtouchjs/core, MPL-2.0), cihazında çalışır.</p>
+  </div>
+</section>
+
+<section class="band" id="diziBolum" hidden style="padding-top:0">
+  <h2>İcra edilen dizi</h2>
+  <p class="muted" id="diziNot" style="margin:6px 0 12px"></p>
+  <div class="dizi" id="dizi"></div>
+</section>
+
+<style>
+.nbas{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.secimler{display:flex;gap:2px 18px;flex-wrap:wrap;margin-bottom:6px}
+.imlecBilgi{display:none;gap:4px 14px;align-items:baseline;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line);background:var(--panel);font-size:15px;min-height:42px;box-sizing:border-box}
+.imlecBilgi b{font-size:18px;font-weight:600}
+.imlecBilgi .zaman{font-variant-numeric:tabular-nums;color:var(--soft);min-width:58px}
+.imlecBilgi .iyi{color:var(--acc)}.imlecBilgi .kotu{color:var(--off)}
+@media (hover:hover) and (pointer:fine){.imlecBilgi{display:flex}.kart.g-nota .imlecBilgi{display:none}}
+.aktarBas{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.aktarBas h3{margin:0}
+button.ince{min-height:36px;padding:0 10px;font-size:14px}
+.izDuz{min-height:38px;padding:0 12px}
+.glif{font-family:KomaNota;font-size:26px;line-height:0;position:relative;top:7px}
+#dSure .glif{font-size:28px}
+.duz{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.duz[hidden]{display:none}
+.duzUst{grid-row:1;display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1.5px solid var(--line);background:var(--panel)}
+.duzBaslik{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.duzBaslik span{font-size:12px}
+#dAd{border:0;background:transparent;font-size:18px;font-weight:600;padding:2px 0;min-width:0;width:100%}
+#dAd:focus-visible{outline-offset:0}
+.duzUstSag{display:flex;gap:6px;align-items:center}
+button.ikon{min-width:44px;padding:0;font-size:20px}
+button.kucuk{min-width:36px;min-height:36px;font-size:18px}
+button:disabled{opacity:.4;cursor:default}
+.duzAyar{grid-row:2;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:15px}
+.duzAyar label{display:flex;gap:8px;align-items:center}
+.duzAyar select,.duzAyar input[type=number]{min-height:40px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px}
+.duzAyar input[type=number]{width:72px}
+.kayGrup{display:flex;gap:6px;align-items:center}
+.kayGrup b{min-width:84px;text-align:center;font-weight:500}
+.duzSahne{grid-row:3;position:relative;overflow:auto;padding:12px 8px 24px;cursor:pointer;overscroll-behavior:contain}
+.duzSahne canvas{display:block}
+.duzAlt{grid-row:4;border-top:1.5px solid var(--line);background:var(--panel);padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.duzBilgi{font-size:14px;margin:0 4px;min-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.duzAlt .satir{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+.duzAlt .satir::-webkit-scrollbar{display:none}
+.duzAlt button{flex:none;min-height:44px;min-width:44px;padding:0 10px}
+.duzAlt .seg{flex:none}
+.duzAlt .seg button{min-width:42px;padding:0 6px}
+.duzAlt button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#dPerde{flex:none;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 6px;max-width:190px}
+#dAyarAc{display:none}
+@media(max-width:700px){#dAyarAc{display:inline-flex;align-items:center;justify-content:center}.duzAyar{display:none;font-size:14px;gap:6px 12px}.duz.ayarli .duzAyar{display:flex}#dPerde{max-width:150px}.duzUst{gap:6px;padding:6px 8px}#dAd{font-size:16px}.duzUstSag{gap:4px}}
+.aktar{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:4px 0 14px;background:var(--panel)}
+.aktar h3{margin:0 0 8px;font-size:16px}
+.aktarSatir{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#tempo{width:78px;min-height:44px;font:inherit;font-size:16px;padding:0 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:500;color:var(--soft);text-align:left;font-size:13px;border-bottom:1.5px solid var(--line);padding:6px 8px;position:sticky;top:0;background:var(--bg)}
+td{padding:6px 8px;border-bottom:1px solid var(--line)}
+td.sag,th.sag{text-align:right;white-space:nowrap}
+td button{min-height:34px;padding:0 10px;font-size:14px}
+td small{display:block;font-size:12px;color:var(--soft)}
+td.zaman{cursor:pointer;color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+tr.sus td{color:var(--soft)}
+tr.sup td{color:var(--off)}
+tr.tit td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+tr.simdi td{background:var(--panel)}
+.tablo{max-height:520px;overflow:auto;border-radius:10px}
+@media(max-width:600px){table{font-size:14px}.gizle{display:none}td,th{padding:6px 5px}td button{padding:0 7px;font-size:13px}}
+</style>
+<section class="band" id="sonuc" hidden style="padding-top:0">
+  <div class="nbas">
+    <h2>Notalar</h2>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <label class="muted" style="display:flex;gap:8px;align-items:center">Kalibrasyon perdesi <select id="ref"></select></label>
+      <button id="kopyala">Sonuçları kopyala</button>
+    </div>
+  </div>
+  <div class="secimler">
+    <label class="secim"><input type="checkbox" id="profilAc" checked> Kendi perdelerine göre adlandır</label>
+    <label class="secim"><input type="checkbox" id="susGoster"> Süslemeleri grafikte göster <span class="muted" id="susSay"></span></label>
+  </div>
+  <div class="aktar" id="aktar">
+    <div class="aktarBas"><h3>Nota</h3><button class="ana" id="duzAc">Notayı düzenle</button></div>
+    <p class="muted" id="duzDurum" hidden style="margin:0 0 8px">Düzenlediğin nota kullanılıyor (görünüm, PDF ve MusicXML). <button id="duzBirak" class="ince">Kayıttan çıkarılana dön</button></p>
+    <div class="aktarSatir">
+      <label class="muted" style="display:flex;gap:8px;align-items:center">Tempo (vuruş/dk) <input type="number" id="tempo" min="20" max="240" step="1" inputmode="numeric"></label>
+      <label class="secim"><input type="checkbox" id="carpma"> Süslemeleri çarpma notası olarak yaz</label>
+    </div>
+    <div class="aktarSatir" style="margin-top:8px">
+      <button id="pdfIndir" hidden>PDF indir</button>
+      <button id="mxIndir" hidden>MusicXML indir (.zip)</button>
+      <button id="mxKopyala">MusicXML'i kopyala</button>
+    </div>
+    <p class="muted" id="mxBilgi" style="margin:8px 0 0"></p>
+  </div>
+  <p class="muted" id="kaymaOzet" style="margin:0 0 10px"></p>
+  <div class="tablo"><table><thead><tr><th>Zaman</th><th>Perde</th><th class="gizle">Yazılış</th><th class="sag">AEU'dan sapma</th><th class="sag gizle">Süsleme</th><th class="sag gizle" id="kaymaTh">Kayma</th><th class="sag gizle">Süre</th><th></th></tr></thead><tbody id="liste"></tbody></table></div>
+  <p class="muted">Her satır bir ana nota; altındaki açıklama vibratosunu ve üzerinde yapılan süslemeleri (önünde/ardında) sayar. Ayrıntı düzeyi ana nota sayılacak en kısa süreyi belirler: Kaba 0,35, Orta 0,2, İnce 0,1 saniye. Bundan kısa ama iki ana notanın arasında aynı yönde ilerleyen, sesin kısa da olsa durduğu notalar (en az 0,1 sn) "geçiş notası" olarak ayrı yazılır; çizginin dışına çıkıp dönenler (çarpma, komşu süsleme) süsleme olur. Zamana dokununca kayıt o notadan çalar. Kalibrasyon düğmesi o notayı seçili perde (ör. eserin kararı) kabul eder ve bütün ölçümü buna göre ayarlar.</p>
+</section>
+
+<style>
+details{border-top:1.5px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+.ayar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
+.ayar input{width:7.5em;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 10px}
+</style>
+<section class="band" style="padding-top:0">
+  <details>
+    <summary>Ayarlar ve yöntem</summary>
+    <div class="ayar"><label>Rast'ın duyulan frekansı (Hz) <input id="rastHz" type="number" step="0.01" min="40" max="2000" inputmode="decimal"></label><button id="sifirla">Ahenk varsayılanına dön</button></div>
+    <p class="muted" id="ahenkBilgi"></p>
+    <p class="muted">Ahenk ön ayarları yazılı Rast'ın (Sol4) duyulan sesidir: Kız = La4 440 Hz, Mansur = Sol4 392 Hz, Bolahenk = Re5 587 Hz… Kalibrasyon bunların yerine geçer. Perdeler 53 eşit komalık ızgarada, Arel-Ezgi-Uzdilek'in 24 perdesiyle adlandırılır.</p>
+    <p class="muted">Perde takibi: pYIN yaklaşımı (Mauch ve Dixon, 2014; Tony'nin kullandığı yöntem). Her 10 ms'de YIN farkının (de Cheveigné ve Kawahara, 2002) birkaç çukuru aday perde olarak tutulur; sonra bütün kayıt boyunca, adayın periyodikliği ile perde sıçramalarının toplam bedelini en küçük yapan yol seçilir. Gırtlak sesinde periyot ikiye ya da üçe katlanıp perde bir oktav ya da oktav+beşli pes görünebilir; 0,6 saniyeden kısa böyle parçalar çevresine göre katlanır. İp: ses şiddeti düşmediği sürece perdesi okunamayan yerler (0,6 saniyeye kadar) doldurulur ve kesik çizgiyle gösterilir; şiddet düşüyorsa (dil, nefes) nota orada bölünür. Notalar: ip, karesel hata ile nota başına bir cezanın toplamını en küçük yapan sabit düzeylere bölünür (dinamik programlama). Ayrıntı düzeyi bu cezayı belirler: Kaba az ve uzun nota, İnce süslemeleri de ayırır. Vibrato (4–8 Hz, en az ±0,6 koma) tek bir düzeye oturur; hızı ve genliği ayrıca ölçülür. İki notanın arasında kalan kısa parçalar kaydırma sayılıp komşulara paylaştırılır; iki perde arasında en az dört kez hızla gidip gelen kısa notalar tek bir titreme olarak toplanır; geri kalan 0,15 saniyeden kısa notalar süsleme sayılır. Perde takibinin bir ya da iki oktav şaşırdığı kısa parçalar, iki yanındaki perdeye göre katlanır. İcracının ana perde aralığının 6 komadan fazla dışında kalan kısa notalar silinmez, "şüpheli" olarak işaretlenir ve dizi hesabına katılmaz: çoğu takip hatasıdır ama gerçek bir süsleme de olabilir.</p>
+    <p class="muted">Kendi perdeleri: notaların süreye göre ağırlıklı perde dağılımının tepeleri icracının kullandığı perdeleri verir; her tepe en yakın AEU perdesiyle (makam seçiliyse o makamın dizisinden) adlandırılır. Akort kayması, her an için çevresindeki ±4 saniyede notaların bu kendi perdelerinden ortalama sapmasıdır; perde adları kayma çıkarılarak verilir, sapma sütunu ise her zaman AEU'ya göredir.</p>
+    <p class="muted">Gürültü azaltma: Xiph'in açık kaynak RNNoise modeli (BSD), @shiguredo/rnnoise-wasm (Apache-2.0) ile cihazında çalışır. İnsan sesi için eğitildiğinden ney kayıtlarında kapalı tut. Ses hiçbir yere gönderilmez.</p>
+  </details>
+</section>
+
+<style>
+.tasima{position:sticky;bottom:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1.5px solid var(--line)}
+.tasima .ic{max-width:1080px;margin:0 auto;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.tasima .dg{display:flex;gap:6px}
+.tasima button{min-width:44px;padding:0 10px}
+#oynat{min-width:52px}
+#oynat svg{width:20px;height:20px;fill:currentColor;display:block;margin:auto}
+.konumSatir{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.konumSatir span{font-size:14px;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+#hiz{min-height:44px;width:5.2em}
+#anlik{font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.tasima .ic{grid-template-columns:auto minmax(0,1fr)}.tasima .konumSatir{grid-column:1/-1;order:-1}}
+</style>
+<div class="duz" id="duz" hidden role="dialog" aria-modal="true" aria-labelledby="dBaslik">
+  <header class="duzUst">
+    <button id="dKapat" class="ikon" aria-label="Kapat">✕</button>
+    <div class="duzBaslik"><span id="dBaslik" class="muted">Nota düzenleyici</span><input id="dAd" aria-label="Eserin adı" spellcheck="false"></div>
+    <div class="duzUstSag">
+      <button id="dGeri" class="ikon" aria-label="Geri al" title="Geri al (Ctrl+Z)">↶</button>
+      <button id="dIleri" class="ikon" aria-label="Yinele" title="Yinele (Ctrl+Y)">↷</button>
+      <button id="dAyarAc" class="ikon" aria-label="Usul ve ayarlar" aria-expanded="false" aria-controls="dAyar" title="Usul ve ayarlar">⚙</button>
+      <button id="dPdf" class="ana" hidden>PDF</button>
+    </div>
+  </header>
+  <div class="duzAyar" id="dAyar">
+    <label>Usul <select id="dUsul"></select></label>
+    <label>Tempo <input type="number" id="dTempo" min="20" max="240" step="1" inputmode="numeric"></label>
+    <span class="kayGrup" title="İlk ölçü eksikse (girişte usulün ortasından başlıyorsa) eksik kısmın uzunluğu">Giriş <button id="dKayEksi" class="ikon kucuk" aria-label="Girişi kısalt">−</button><b id="dKay">yok</b><button id="dKayArti" class="ikon kucuk" aria-label="Girişi uzat">+</button></span>
+    <label class="secim"><input type="checkbox" id="dAdlar"> Perde adları</label>
+    <button id="dSifirla" class="ince">Kayıttan yeniden oluştur</button>
+  </div>
+  <div class="duzSahne" id="duzSahne" aria-label="Nota; bir notaya dokunarak seç"></div>
+  <footer class="duzAlt">
+    <div class="duzBilgi"><span id="dBilgi"></span></div>
+    <div class="satir" role="group" aria-label="Süre ve gezinme">
+      <button id="dOnceki" aria-label="Önceki nota" title="Önceki (←)">◀</button>
+      <span class="seg" id="dSure"></span>
+      <button id="dNokta" aria-label="Noktalı" title="Noktalı (.)"><span class="glif">&#xE1E7;</span></button>
+      <button id="dKisalt" aria-label="Bir onaltılık kısalt" title="Kısalt (−)">−¹⁄₁₆</button>
+      <button id="dUzat" aria-label="Bir onaltılık uzat" title="Uzat (+)">+¹⁄₁₆</button>
+      <button id="dSonraki" aria-label="Sonraki nota" title="Sonraki (→)">▶</button>
+    </div>
+    <div class="satir" role="group" aria-label="Perde ve düzen">
+      <button id="dAsagi" aria-label="Perdeyi indir" title="Perdeyi indir (↓)">▼</button>
+      <button id="dYukari" aria-label="Perdeyi çıkar" title="Perdeyi çıkar (↑)">▲</button>
+      <select id="dPerde" aria-label="Perde"></select>
+      <button id="dEkle" title="Seçilenin ardına nota ekle (N)">+ Nota</button>
+      <button id="dEs" aria-label="Es yap" title="Es ↔ nota (R)">Es</button>
+      <button id="dTr" aria-label="Titreme" title="Titreme (T)">tr</button>
+      <button id="dSil" title="Sil (Delete)">Sil</button>
+      <button id="dCal" title="Kayıttan bu notayı dinle">♪ Dinle</button>
+    </div>
+  </footer>
+</div>
+<div class="tasima" id="tasima" hidden>
+  <div class="ic">
+    <div class="dg">
+      <button id="geri" aria-label="5 saniye geri">−5</button>
+      <button id="oynat" class="ana" aria-label="Çal"><svg viewBox="0 0 24 24" id="oynatIkon"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+      <button id="ileri" aria-label="5 saniye ileri">+5</button>
+    </div>
+    <div class="konumSatir"><span id="gecen">0:00,0</span><input type="range" id="konum" min="0" max="1" step="0.01" value="0" aria-label="Konum"><span id="toplam">0:00,0</span></div>
+    <div style="display:flex;gap:10px;align-items:center;justify-content:end"><span id="anlik"></span><select id="hiz" aria-label="Çalma hızı"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option></select></div>
+  </div>
+  <audio id="ses" preload="auto"></audio>
+</div>
+
+<script>
+/* SoundTouchJS (@soundtouchjs/core 2.1.1 + interpolation-strategy-lanczos 2.1.1), değiştirilmeden paketlendi.
+   Lisans: Mozilla Public License 2.0 — https://mozilla.org/MPL/2.0/ — kaynak: https://github.com/cutterbl/SoundTouchJS */
+/*SOUNDTOUCH*/
+</script>
+<script>
+/*CORE*/
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const prob = document.createElement('i'); prob.style.display = 'none'; document.body.appendChild(prob);
+const css = n => { prob.style.color = `var(${n})`; return getComputedStyle(prob).color; };
+const tr = (x, d = 1) => x.toFixed(d).replace('.', ',').replace('-', '−');
+const isaretli = (x, d = 1) => { const r = +x.toFixed(d); return (r > 0 ? '+' : r === 0 ? '±' : '') + tr(r === 0 ? 0 : r, d); };
+const yonelme = ad => { const v = [...ad.toLowerCase()].filter(c => 'aâıoôuûeiîöü'.includes(c)); const son = v[v.length - 1] || 'a', arka = 'aâıoôuû'.includes(son), sesli = 'aâıoôuûeiîöü'.includes(ad.slice(-1).toLowerCase()); return `${ad}'${sesli ? 'y' : ''}${arka ? 'a' : 'e'}`; };
+const sure = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${tr(Math.floor(s * 10) / 10, 1)}`; };
+const sakla = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const oku = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const durum = t => { $('durum').textContent = t; };
+
+// ---------- durum ----------
+let ahenk = AHENKLER.find(a => a.id === (oku('koma.ahenk') || 'kiz')) || AHENKLER[3];
+let rastHz = parseFloat(oku('koma.rastHz')) || ahenk.rast;
+let makam = MAKAMLAR.find(m => m.id === oku('koma.makam')) || MAKAMLAR[0];
+let ayrinti = oku('koma.ayrinti') || 'orta';
+const REFLER = TUM.filter(p => p.k >= 9 && p.k <= 93);
+let refP = REFLER.find(p => p.k === +(oku('koma.ref') || 40)) || REFLER.find(p => p.k === 40);
+let kar = null, sonSure = 0, notlar = [], ip = [], prof = null, pxs = 60;
+let canliAcik = false;
+
+$('ahenk').innerHTML = AHENKLER.map(a => `<option value="${a.id}">${a.ad}</option>`).join(''); $('ahenk').value = ahenk.id;
+$('makam').innerHTML = MAKAMLAR.map(m => `<option value="${m.id}">${m.ad}</option>`).join(''); $('makam').value = makam.id;
+$('ref').innerHTML = REFLER.map(p => `<option value="${p.k}">${p.ad}</option>`).join(''); $('ref').value = refP.k;
+$('rastHz').value = rastHz.toFixed(2);
+$('profilAc').checked = oku('koma.profil') !== '0';
+$('susGoster').checked = oku('koma.sus') !== '0';
+const ayrintiGoster = () => { for (const b of $('ayrinti').children) b.setAttribute('aria-pressed', b.dataset.v === ayrinti); };
+ayrintiGoster();
+
+function ahenkYaz() {
+  const e = enYakinAhenk(rastHz);
+  const okt = e.oktav ? ` (${Math.abs(e.oktav)} oktav ${e.oktav < 0 ? 'pes' : 'tiz'})` : '';
+  $('ahenkBilgi').textContent = `Şu anki Rast ${tr(rastHz, 2)} Hz: en yakın ahenk ${e.ahenk.ad}${okt}, ${isaretli(e.cent, 0)} cent.`;
+  return e;
+}
+function rastGuncelle(hz, not) {
+  rastHz = hz; sakla('koma.rastHz', String(hz)); $('rastHz').value = hz.toFixed(2);
+  ahenkYaz();
+  if (kar) yenidenHesapla();
+  if (typeof tpYenile === 'function' && calSes) tpYenile();
+  if (not) durum(not);
+}
+ahenkYaz();
+$('ahenk').onchange = () => { ahenk = AHENKLER.find(a => a.id === $('ahenk').value); sakla('koma.ahenk', ahenk.id); rastGuncelle(ahenk.rast, `${ahenk.ad} ahengi: yazılı Rast ${tr(ahenk.rast, 1)} Hz olarak duyulur.`); };
+$('rastHz').onchange = () => { const v = parseFloat($('rastHz').value); if (v > 30 && v < 3000) rastGuncelle(v); };
+$('sifirla').onclick = () => rastGuncelle(ahenk.rast, `${ahenk.ad} varsayılanı: ${tr(ahenk.rast, 1)} Hz.`);
+$('makam').onchange = () => { makam = MAKAMLAR.find(m => m.id === $('makam').value); sakla('koma.makam', makam.id); if (kar) yenidenHesapla(); };
+$('ayrinti').onclick = e => { const b = e.target.closest('button'); if (!b) return; ayrinti = b.dataset.v; sakla('koma.ayrinti', ayrinti); ayrintiGoster(); if (kar) yenidenHesapla(); };
+$('ref').onchange = () => { refP = REFLER.find(p => p.k === +$('ref').value); sakla('koma.ref', String(refP.k)); if (notlar.length) listeYaz(); };
+$('profilAc').onchange = () => { sakla('koma.profil', $('profilAc').checked ? '1' : '0'); if (kar) yenidenHesapla(); };
+$('carpma').checked = oku('koma.carpma') === '1';
+$('carpma').onchange = () => { sakla('koma.carpma', $('carpma').checked ? '1' : '0'); notaYenile(); };
+$('susGoster').onchange = () => { sakla('koma.sus', $('susGoster').checked ? '1' : '0'); if (kar) { listeYaz(); izCiz(); } };
+
+function rastAyarla(f, p) {
+  const hz = f * Math.pow(2, (31 - p.k) / 53);
+  rastGuncelle(hz);
+  const e = enYakinAhenk(hz);
+  durum(`Kalibre edildi (${p.ad} referans): Rast = ${tr(hz, 2)} Hz. En yakın ahenk ${e.ahenk.ad}${e.oktav ? ` (${Math.abs(e.oktav)} oktav ${e.oktav < 0 ? 'pes' : 'tiz'})` : ''}, ${isaretli(e.cent, 0)} cent.`);
+}
+
+// ---------- okuma ve cetvel ----------
+let gosterK = null, hedefK = null, merkez = null;
+function okumaYaz(kf, f, ad, ek) {
+  if (kf == null) { $('perde').classList.add('bos'); return; }
+  const p = ad || enYakinPerde(kf), s = kf - p.k;
+  $('perde').classList.remove('bos'); $('perde').textContent = p.ad;
+  const sp = $('sapma');
+  sp.textContent = `${isaretli(s)} koma · ${isaretli(s * KOMA_CENT, 0)} cent`;
+  sp.className = Math.abs(s) <= 0.5 ? 'iyi' : 'kotu';
+  $('yazili').textContent = yaziliAd(p);
+  const b = batiNota(f);
+  $('bati').textContent = `${tr(f, 1)} Hz · ${b.ad} ${isaretli(b.cent, 0)}¢${ek ? ' · ' + ek : ''}`;
+  hedefK = kf; merkez = p.k;
+}
+const cv = $('cv');
+function cetvelCiz() {
+  const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  if (!r.width) return;
+  if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = r.width, H = r.height; g.clearRect(0, 0, W, H);
+  if (hedefK != null) gosterK = gosterK == null ? hedefK : gosterK + (hedefK - gosterK) * 0.35;
+  const c = merkez ?? 31, aralik = W < 420 ? 4.5 : 6.5, px = W / (2 * aralik);
+  const x = k => W / 2 + (k - c) * px;
+  const ink = css('--ink'), soft = css('--soft'), line = css('--line'), acc = css('--acc'), off = css('--off');
+  const ust = 30, alt = H - 4;
+  g.globalAlpha = 0.18; g.fillStyle = acc; g.fillRect(x(c - 0.5), ust - 4, px, alt - ust + 4); g.globalAlpha = 1;
+  g.strokeStyle = line; g.lineWidth = 1;
+  for (let k = Math.floor(c - aralik); k <= Math.ceil(c + aralik); k++) { g.beginPath(); g.moveTo(x(k), alt - 7); g.lineTo(x(k), alt); g.stroke(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const gorunen = TUM.filter(p => p.k >= c - aralik - 0.5 && p.k <= c + aralik + 0.5);
+  let son = -1e9, kat = 0;
+  gorunen.forEach(p => {
+    const X = x(p.k), ana = p.k === c;
+    g.strokeStyle = ana ? ink : soft; g.lineWidth = ana ? 2.5 : 1.2;
+    g.beginPath(); g.moveTo(X, ust); g.lineTo(X, alt); g.stroke();
+    g.font = (ana ? '700 12px' : '400 11px') + ' Rubik, sans-serif';
+    const ad = p.ad.replace(/^(Kaba|Tîz) /, m => m[0] + '. '), tw = g.measureText(ad).width;
+    kat = X - tw / 2 < son + 4 ? 1 - kat : 0;
+    const Xt = Math.max(tw / 2 + 2, Math.min(W - tw / 2 - 2, X));
+    if (ana || kat === 0 || tw < 60) { g.fillStyle = ana ? ink : soft; g.fillText(ad, Xt, kat ? 21 : 9); }
+    if (kat === 0) son = Xt + tw / 2;
+  });
+  if (gosterK != null) {
+    const X = Math.max(4, Math.min(W - 4, x(gosterK))), iyi = Math.abs(gosterK - c) <= 0.5;
+    g.strokeStyle = iyi ? acc : off; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(X, ust + 2); g.lineTo(X, alt - 2); g.stroke();
+  }
+}
+
+// ---------- perde izi (yalnızca görünen zaman aralığı çizilir) ----------
+const ek = $('ek'), ic = $('ic'), alan = $('alan'), genis = $('genis');
+let canliIz = [], izBekle = false;
+const gor = q => (prof && q.perdeD) ? { perde: q.perdeD, sapma: q.sapmaD } : { perde: q.perde, sapma: q.sapma };
+const gorK = q => (prof && q.kd != null) ? q.kd : q.k;
+function izCiz(imlec) {
+  const dpr = devicePixelRatio || 1, VW = alan.clientWidth, H = alan.clientHeight, EW = ek.parentElement.clientWidth;
+  let t0, t1, noktalar, nl;
+  if (canliAcik) { const t = canliIz.length ? canliIz[canliIz.length - 1].t : 10; t0 = t - 10; t1 = t; noktalar = canliIz; nl = []; genis.style.width = VW + 'px'; }
+  else if (kar) { genis.style.width = Math.max(VW, Math.ceil(sonSure * pxs)) + 'px'; t0 = alan.scrollLeft / pxs; t1 = t0 + VW / pxs; noktalar = ip; nl = notlar; }
+  else { t0 = 0; t1 = 10; noktalar = []; nl = []; genis.style.width = VW + 'px'; }
+  for (const [c, w] of [[ic, VW], [ek, EW]]) { c.width = Math.round(w * dpr); c.height = Math.round(H * dpr); c.style.width = w + 'px'; c.style.height = H + 'px'; }
+  const g = ic.getContext('2d'), e = ek.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); e.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const ink = css('--ink'), soft = css('--soft'), line = css('--line'), acc = css('--acc'), panel = css('--panel'), ipR = css('--ip');
+  const kay = !canliAcik && prof ? prof.kay.f : null;
+  const AX = 24, SH = kay ? 64 : 0, PT = AX, PB = H - SH;
+  // y aralığı: bütün kaydın perde dağılımından (kaydırınca zıplamasın)
+  const tum = (canliAcik ? canliIz : ip).filter(n => n.k != null).map(n => n.k).sort((a, b) => a - b);
+  let lo = 26, hi = 58;
+  if (tum.length) { lo = tum[Math.floor(tum.length * 0.01)] - 3; hi = tum[Math.ceil(tum.length * 0.99) - 1] + 3; }
+  if (hi - lo < 24) { const m = (hi + lo) / 2; lo = m - 12; hi = m + 12; }
+  const y = k => PB - 8 - (k - lo) / (hi - lo) * (PB - PT - 16);
+  const x = t => (t - t0) * (VW / (t1 - t0));
+  const d0 = kay ? kay(t0 + 0.5) : 0;
+  // zaman ekseni
+  g.fillStyle = panel; g.fillRect(0, 0, VW, AX); e.fillStyle = panel; e.fillRect(0, 0, EW, AX);
+  const pps = VW / (t1 - t0), adim = [0.5, 1, 2, 5, 10, 15, 30, 60].find(a => a * pps >= 60) || 60;
+  g.fillStyle = soft; g.strokeStyle = line; g.font = '400 11px Rubik, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  for (let t = Math.ceil(Math.max(0, t0) / adim) * adim; t <= t1; t += adim) {
+    const X = x(t); g.beginPath(); g.moveTo(X, AX - 6); g.lineTo(X, AX); g.stroke();
+    g.globalAlpha = 0.35; g.beginPath(); g.moveTo(X, AX); g.lineTo(X, PB); g.stroke(); g.globalAlpha = 1;
+    g.fillText(canliAcik ? tr(t - t1, 0) + ' sn' : sure(t).replace(/,0$/, ''), X + 4, AX / 2);
+  }
+  e.fillStyle = soft; e.font = '400 11px Rubik, sans-serif'; e.textBaseline = 'middle'; e.fillText(canliAcik ? 'saniye' : 'zaman', 6, AX / 2);
+  if (PB - PT < 40) { if (imlec != null && imlec >= t0 && imlec <= t1) { g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x(imlec), 0); g.lineTo(x(imlec), H); g.stroke(); } notaCiz(t0, t1, imlec, nl); return; }
+  // perde çizgileri
+  const perdeler = TUM.filter(p => p.k > lo - 2 && p.k < hi + 2);
+  const kendi = prof ? prof.iz.filter(z => z.pos > lo - 2 && z.pos < hi + 2) : [];
+  const kul = new Set(nl.filter(q => !q.susleme).map(q => gor(q).perde.k));
+  const cizgi = (pos, stil) => {
+    g.beginPath();
+    if (kay) { for (let t = t0 - 0.5; t <= t1 + 0.5; t += 0.25) { const X = x(t), Y = y(pos + kay(t)); t === t0 - 0.5 ? g.moveTo(X, Y) : g.lineTo(X, Y); } }
+    else { g.moveTo(0, y(pos)); g.lineTo(VW, y(pos)); }
+    g.stroke();
+  };
+  g.save(); g.beginPath(); g.rect(0, PT, VW, PB - PT); g.clip();
+  for (const p of perdeler) { g.strokeStyle = line; g.lineWidth = kul.has(p.k) && !prof ? 1.3 : 0.7; cizgi(p.k); }
+  g.setLineDash([6, 4]); g.strokeStyle = acc; g.lineWidth = 1.2;
+  for (const z of kendi) cizgi(z.pos);
+  g.setLineDash([]);
+  // etiketler
+  const et = [];
+  const ekle = (pos, ad, kalin) => et.push({ Y: y(pos + d0), ad: ad.replace(/^(Kaba|Tîz) /, m => m[0] + '. '), kalin });
+  if (prof) for (const z of kendi) ekle(z.pos, z.perde.ad, true);
+  else for (const p of perdeler) if (kul.has(p.k)) ekle(p.k, p.ad, true);
+  for (const p of perdeler) if (!(prof ? kendi.some(z => Math.abs(z.pos - p.k) < 1.5) : kul.has(p.k)) && p.ariza === 0) ekle(p.k, p.ad, false);
+  et.sort((a, b) => (b.kalin - a.kalin) || (a.Y - b.Y));
+  const yer = [];
+  for (const q of et) {
+    let Y = q.Y;
+    if (q.kalin) { while (yer.some(v => Math.abs(v - Y) < 14)) Y += 14; }
+    else if (yer.some(v => Math.abs(v - Y) < 14)) continue;
+    if (Y < PT + 6 || Y > PB - 6) continue;
+    yer.push(Y);
+    e.fillStyle = q.kalin ? ink : soft; e.font = (q.kalin ? '500' : '400') + ' 12px Rubik, sans-serif'; e.fillText(q.ad, 6, Y);
+    if (Math.abs(Y - q.Y) > 1) { e.strokeStyle = soft; e.lineWidth = 1; e.beginPath(); e.moveTo(EW - 12, Y); e.lineTo(EW, q.Y); e.stroke(); }
+  }
+  // ana notalar (kesintisiz, süslemeleri kapsar) ve üstlerinde ince çizgiyle süslemeler
+  const sus = $('susGoster').checked, offC = css('--off');
+  const tit = (s, X0, X1, kal) => { const n = s.titreme.n, Ya = y(s.k), Yb = y(s.titreme.k2); g.strokeStyle = acc; g.lineWidth = kal; g.lineJoin = 'round'; g.beginPath(); for (let j = 0; j <= n; j++) { const X = X0 + (X1 - X0) * j / n, Y = j % 2 ? Yb : Ya; j ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); };
+  for (const q of nl) {
+    if (q.t1 < t0 || q.t0 > t1) continue;
+    const X0 = x(q.t0) + 1, X1 = Math.max(x(q.t1) - 1, X0 + 3);
+    if (q.titreme) { tit(q, X0, X1, 3); continue; }
+    if (q.vib) { g.globalAlpha = 0.18; g.fillStyle = acc; g.fillRect(X0, y(q.k + q.vib.genlik), X1 - X0, y(q.k - q.vib.genlik) - y(q.k + q.vib.genlik)); g.globalAlpha = 1; }
+    if (q.gecis) { // geçiş notası: içi boş kapsül
+      const Y = y(q.k), w = Math.max(X1 - X0 - 2, 6), r = 4;
+      g.fillStyle = css('--bg'); g.strokeStyle = acc; g.lineWidth = 2;
+      g.beginPath(); g.roundRect ? g.roundRect(X0 + 1, Y - r, w, 2 * r, r) : g.rect(X0 + 1, Y - r, w, 2 * r); g.fill(); g.stroke();
+    } else {
+      g.strokeStyle = q.supheli ? offC : acc; g.lineWidth = q.susleme || q.supheli ? 3 : 6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(X0 + 2, y(q.k)); g.lineTo(X1 - 2, y(q.k)); g.stroke();
+    }
+    if (sus) for (const s of q.suslemeler || []) {
+      const S0 = x(s.t0) + 1, S1 = Math.max(x(s.t1) - 1, S0 + 2);
+      if (s.titreme) { g.globalAlpha = 0.85; tit(s, S0, S1, 2); g.globalAlpha = 1; continue; }
+      g.strokeStyle = s.supheli ? offC : acc; g.lineWidth = 2.5; g.globalAlpha = 0.85;
+      g.beginPath(); g.moveTo(S0, y(s.k)); g.lineTo(S1, y(s.k)); g.stroke(); g.globalAlpha = 1;
+    }
+  }
+  // notaların üstüne adları (sığdığı kadar), altına AEU'dan sapma; çalınan nota çerçeveli
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+  const bgR = css('--bg'), offR = css('--off');
+  const kutular = [], bos = (x0, y0, x1, y1) => kutular.every(b => x1 < b[0] || x0 > b[2] || y1 < b[1] || y0 > b[3]);
+  for (const q of nl) {
+    if (q.t1 < t0 || q.t0 > t1 || q.susleme || q.supheli) continue;
+    const X0 = x(q.t0), X1 = x(q.t1), gen = X1 - X0, v = gor(q);
+    const kisa = a => a.replace(/^(Kaba|Tîz) /, m => m[0] + '. ');
+    const ad = q.titreme ? (prof && q.titreme.merkez ? kisa(q.titreme.merkez.perde.ad) + ' tit.' : `${kisa(v.perde.ad)}↔${kisa((prof ? q.titreme.perdeD : q.titreme.perde).ad)}`) : kisa(v.perde.ad);
+    const ustY = Math.min(y(q.k), q.titreme ? y(Math.max(q.k, q.titreme.k2)) : y(q.k + (q.vib ? q.vib.genlik : 0))) - 6;
+    const simdi = imlec != null && imlec >= q.t0 && imlec <= q.t1;
+    if (simdi) { g.strokeStyle = ink; g.lineWidth = 1.5; g.strokeRect(X0, ustY - 14, Math.max(gen, 4), y(q.k) - ustY + 26); }
+    g.font = '500 11px Rubik, sans-serif';
+    const tw = g.measureText(ad).width, Xm = (X0 + X1) / 2;
+    if (bos(Xm - tw / 2 - 2, ustY - 11, Xm + tw / 2 + 2, ustY + 2) || simdi) {
+      kutular.push([Xm - tw / 2 - 2, ustY - 11, Xm + tw / 2 + 2, ustY + 2]);
+      g.lineWidth = 3; g.strokeStyle = bgR; g.strokeText(ad, Xm, ustY); g.fillStyle = ink; g.fillText(ad, Xm, ustY);
+      const sap = isaretli(v.sapma); g.font = '400 10px Rubik, sans-serif';
+      const sw = g.measureText(sap).width;
+      const Ys = y(q.k - (q.vib ? q.vib.genlik : 0)) + 14;
+      if (!q.titreme && bos(Xm - sw / 2 - 2, Ys - 10, Xm + sw / 2 + 2, Ys + 2)) { kutular.push([Xm - sw / 2 - 2, Ys - 10, Xm + sw / 2 + 2, Ys + 2]); const Y = Ys; g.strokeText(sap, Xm, Y); g.fillStyle = Math.abs(v.sapma) <= 0.5 ? acc : offR; g.fillText(sap, Xm, Y); }
+    }
+  }
+  g.textAlign = 'left';
+  // ip
+  g.strokeStyle = ipR; g.lineWidth = 1.6; g.lineJoin = 'round';
+  // ip: ölçülen yerler düz, perdesi okunamayıp doldurulan yerler kesik çizgi
+  let onc = null, kesikMi = null;
+  const parcaBitir = () => { if (kesikMi != null) { g.setLineDash(kesikMi ? [4, 4] : []); g.stroke(); } };
+  for (const n of noktalar) {
+    if (n.t < t0 - 0.05 || n.t > t1 + 0.05 || n.k == null) { if (onc) { parcaBitir(); kesikMi = null; } onc = null; continue; }
+    const X = x(n.t), Y = y(n.k), tah = !!n.tahmini;
+    if (!onc) { g.beginPath(); g.moveTo(X, Y); kesikMi = tah; }
+    else if (tah !== kesikMi) { g.lineTo(X, Y); parcaBitir(); g.beginPath(); g.moveTo(X, Y); kesikMi = tah; }
+    else g.lineTo(X, Y);
+    onc = n;
+  }
+  if (onc) parcaBitir();
+  g.setLineDash([]); g.restore();
+  // kayma şeridi
+  if (SH) {
+    g.fillStyle = panel; g.fillRect(0, PB, VW, SH); e.fillStyle = panel; e.fillRect(0, PB, EW, SH);
+    const yd = d => PB + SH / 2 + 6 - Math.max(-2.2, Math.min(2.2, d)) / 2 * (SH / 2 - 10);
+    g.strokeStyle = line; g.lineWidth = 1;
+    for (const d of [-1, 0, 1]) { g.globalAlpha = d ? 0.5 : 1; g.beginPath(); g.moveTo(0, yd(d)); g.lineTo(VW, yd(d)); g.stroke(); }
+    g.globalAlpha = 1; g.strokeStyle = acc; g.lineWidth = 2.5; g.beginPath();
+    let ilk = true; for (const o of prof.kay.ornek) { if (o.t < t0 - 1 || o.t > t1 + 1) continue; ilk ? g.moveTo(x(o.t), yd(o.d)) : g.lineTo(x(o.t), yd(o.d)); ilk = false; } g.stroke();
+    e.fillStyle = ink; e.font = '500 12px Rubik, sans-serif'; e.textAlign = 'left'; e.fillText('Kayma', 6, PB + 13);
+    e.fillStyle = soft; e.font = '400 11px Rubik, sans-serif'; e.textAlign = 'right'; e.fillText('+1', EW - 8, yd(1)); e.fillText('−1', EW - 8, yd(-1)); e.textAlign = 'left';
+  }
+  if (hoverT != null && !canliAcik && hoverT >= t0 && hoverT <= t1) {
+    const X = x(hoverT); g.save(); g.setLineDash([3, 3]); g.strokeStyle = soft; g.lineWidth = 1; g.beginPath(); g.moveTo(X, AX); g.lineTo(X, PB); g.stroke(); g.restore();
+    const f = ipAt(hoverT); if (f && f.k != null && f.k > lo - 3 && f.k < hi + 3) { g.fillStyle = panel; g.beginPath(); g.arc(X, y(f.k), 6, 0, 7); g.fill(); g.fillStyle = acc; g.beginPath(); g.arc(X, y(f.k), 4, 0, 7); g.fill(); }
+  }
+  if (imlec != null && imlec >= t0 && imlec <= t1) { g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x(imlec), 0); g.lineTo(x(imlec), H); g.stroke(); g.fillStyle = ink; g.beginPath(); g.moveTo(x(imlec) - 5, 0); g.lineTo(x(imlec) + 5, 0); g.lineTo(x(imlec), 7); g.fill(); }
+  notaCiz(t0, t1, imlec, nl);
+}
+// ---------- porte (zaman orantılı, AEU arızalı) ----------
+const ARIZA_GLIF = { 1: '\uE444', 4: '\uE445', 5: '\uE446', 8: '\uE447', '-1': '\uE443', '-4': '\uE442', '-5': '\uE441', '-8': '\uE440' }; // bakiye = 4, küçük mücennep = 5 koma
+const nc = $('nc'), nek = $('nek'), nalan = $('nalan');
+let gorunum = oku('koma.gorunum') || 'ikisi';
+function gorunumAyarla(v) { gorunum = v; sakla('koma.gorunum', v); $('kart').className = 'kart g-' + v; for (const b of $('gorunum').children) b.setAttribute('aria-pressed', b.dataset.v === v); $('izBaslik').textContent = v === 'nota' ? 'Nota' : v === 'iz' ? 'Perde izi' : 'Perde izi ve nota'; requestAnimationFrame(() => { cetvelCiz(); izCiz(ses.currentTime || null); partisyonCiz(); }); }
+$('gorunum').onclick = e => { const b = e.target.closest('button'); if (b) gorunumAyarla(b.dataset.v); };
+document.fonts?.load('36px KomaNota', '\uE050').then(() => { izCiz(ses.currentTime || null); partisyonCiz(); }).catch(() => {});
+function notaCiz(t0, t1, imlec, nl) {
+  if (gorunum === 'iz') return;
+  const dpr = devicePixelRatio || 1, VW = nalan.clientWidth, H = nalan.clientHeight, EW = nek.parentElement.clientWidth;
+  if (!VW || !H) return;
+  for (const [c, w] of [[nc, VW], [nek, EW]]) { c.width = Math.round(w * dpr); c.height = Math.round(H * dpr); c.style.width = w + 'px'; c.style.height = H + 'px'; }
+  const g = nc.getContext('2d'), e = nek.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); e.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const ink = css('--ink'), soft = css('--soft'), line = css('--line'), acc = css('--acc');
+  const s = Math.max(7, Math.min(11, H / 15)), alt = H * 0.58 + 2 * s; // alt çizgi (Mi4); orta çizgi yüksekliğin %58'inde
+  const y = adim => alt - (adim - 30) * s / 2;
+  const x = t => (t - t0) * (VW / (t1 - t0));
+  // porte çizgileri ve anahtar
+  for (const [cx, w] of [[g, VW], [e, EW]]) { cx.strokeStyle = soft; cx.lineWidth = 1; for (let i = 0; i < 5; i++) { const Y = Math.round(y(30 + 2 * i)) + 0.5; cx.beginPath(); cx.moveTo(0, Y); cx.lineTo(w, Y); cx.stroke(); } }
+  e.fillStyle = ink; e.font = `${4 * s}px KomaNota`; e.textBaseline = 'alphabetic'; e.fillText('\uE050', 8, y(32));
+  e.fillStyle = soft; e.font = '400 11px Rubik, sans-serif'; e.fillText('AEU', 8 + 3 * s, y(42));
+  g.textBaseline = 'alphabetic';
+  const yardimci = (adim, X, w) => { g.strokeStyle = soft; g.lineWidth = 1; const ciz = st => { const Y = Math.round(y(st)) + 0.5; g.beginPath(); g.moveTo(X - 3, Y); g.lineTo(X + w + 3, Y); g.stroke(); }; for (let st = 28; st >= adim; st -= 2) ciz(st); for (let st = 40; st <= adim; st += 2) ciz(st); };
+  const nota = (p, X, olcek, renk) => { // arıza + nota başı; döner: başın sağ kenarı
+    const kz = yaziliKonum(p), fs = 4 * s * olcek, Y = y(kz.adim);
+    g.font = `${fs}px KomaNota`; g.fillStyle = renk;
+    let Xh = X;
+    if (kz.ariza) { const gl = ARIZA_GLIF[kz.ariza]; g.fillText(gl, Xh, Y); Xh += g.measureText(gl).width + 1.5 * olcek; }
+    const bw = g.measureText('\uE0A4').width;
+    yardimci(kz.adim, Xh, bw);
+    g.fillStyle = renk; g.fillText('\uE0A4', Xh, Y);
+    return { sag: Xh + bw, Y };
+  };
+  const trIsareti = (X0, X1) => { const Y = y(43); g.fillStyle = ink; g.font = `${3 * s}px KomaNota`; g.fillText('\uE566', X0, Y); const xs = X0 + 2.2 * s; g.strokeStyle = ink; g.lineWidth = 1.3; g.beginPath(); for (let X = xs; X <= X1; X += 1.5) { const Yw = Y - s * 0.6 + Math.sin((X - xs) / 2.2) * s * 0.3; X === xs ? g.moveTo(X, Yw) : g.lineTo(X, Yw); } g.stroke(); };
+  const sus = $('susGoster').checked;
+  for (const q of nl) {
+    if (q.t1 < t0 - 1 || q.t0 > t1 + 0.2) continue;
+    const v = gor(q), X0 = x(q.t0), X1 = x(q.t1);
+    const o = OTO && OTO.harita.get(q);
+    if (o) { // süresine en yakın tek nota değeriyle
+      const [, tip, nok] = tekDeger(o.u), kz = yaziliKonum(v.perde); let Xh = X0 + 2;
+      if (kz.ariza) { g.fillStyle = ink; g.font = `${4 * s}px KomaNota`; g.fillText(ARIZA_GLIF[kz.ariza], Xh, y(kz.adim)); Xh += 1.6 * s; }
+      notaBasi(g, Xh, kz.adim, tip, nok, s, y, q.supheli ? css('--off') : ink);
+      if (q.titreme) trIsareti(X0, Math.max(X1 - 2, Xh + 2 * s));
+    } else if (q.titreme) { const r = nota(v.perde, X0 + 1, 1, ink); trIsareti(X0, Math.max(X1 - 2, r.sag)); continue; }
+    else nota(v.perde, X0 + 2, 0.72, q.supheli ? css('--off') : soft);
+    if (sus) for (const z of q.suslemeler || []) {
+      const zp = (prof && z.perdeD) ? z.perdeD : z.perde, Z0 = x(z.t0);
+      if (z.titreme) { trIsareti(Z0, x(z.t1)); continue; }
+      g.globalAlpha = 0.85; nota(zp, Z0 + 1, 0.6, z.supheli ? css('--off') : acc); g.globalAlpha = 1;
+    }
+  }
+  if (imlec != null && imlec >= t0 && imlec <= t1) { g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x(imlec), 0); g.lineTo(x(imlec), H); g.stroke(); }
+}
+nalan.addEventListener('click', ev => { if (canliAcik || !kar) return; const r = nalan.getBoundingClientRect(); git((alan.scrollLeft + ev.clientX - r.left) / pxs, true); });
+alan.addEventListener('scroll', () => { if (izBekle || canliAcik) return; izBekle = true; requestAnimationFrame(() => { izBekle = false; izCiz(ses.currentTime); }); });
+alan.addEventListener('click', ev => {
+  if (canliAcik || !kar) return;
+  const r = alan.getBoundingClientRect(), t = (alan.scrollLeft + ev.clientX - r.left) / pxs;
+  git(t, true);
+});
+// ---------- imleç okuması (fareyle grafikte gezinirken o andaki ses) ----------
+let hoverT = null, hoverBekle = false;
+function ipAt(t) {
+  if (!ip.length) return null;
+  let a = 0, b = ip.length - 1;
+  while (b - a > 1) { const m = (a + b) >> 1; if (ip[m].t < t) a = m; else b = m; }
+  const f = Math.abs(ip[a].t - t) <= Math.abs(ip[b].t - t) ? ip[a] : ip[b];
+  return Math.abs(f.t - t) <= 0.03 ? f : null;
+}
+function imlecYaz(t) {
+  const el = $('imlecBilgi');
+  if (t == null) { el.innerHTML = '<span class="muted">İmleci grafiğin üzerinde gezdir: o andaki ses ipten okunur ve burada gösterilir.</span>'; return; }
+  const f = ipAt(t), parca = [`<span class="zaman">${sure(t)}</span>`];
+  if (!f || f.k == null) { parca.push('<span class="muted">ses yok</span>'); el.innerHTML = parca.join(''); return; }
+  const d = prof ? prof.kay.f(t) : 0, kd = f.k - d, p = enYakinPerde(kd), sA = kd - p.k;
+  let ad = p.ad, satir = `AEU'ya göre ${isaretli(sA)} koma`, sap = sA, yp = p;
+  if (prof) { const en = prof.iz.reduce((b, z) => !b || Math.abs(z.pos - kd) < Math.abs(b.pos - kd) ? z : b, null); if (en && Math.abs(en.pos - kd) <= 2) { ad = en.perde.ad; yp = en.perde; sap = kd - en.pos; satir = `kendi perdene göre ${isaretli(sap)} · AEU ${p.ad}: ${isaretli(sA)} koma`; } }
+  const hz = kToHz(f.k, rastHz), bn = batiNota(hz);
+  const q = notlar.find(q => t >= q.t0 && t <= q.t1), z = q && (q.suslemeler || []).find(z => t >= z.t0 && t <= z.t1);
+  parca.push(`<b>${ad}</b>`, `<span class="${Math.abs(sap) <= 0.5 ? 'iyi' : 'kotu'}">${satir}</span>`, `<span>${yaziliAd(yp)} · ${tr(hz, 1)} Hz · ${bn.ad} ${isaretli(bn.cent, 0)}¢${f.tahmini ? ' · tahmini ip' : ''}</span>`);
+  if (q) parca.push(`<span class="muted">nota: ${gor(q).perde.ad}${z ? ` · süsleme: ${susAdi(z)}` : ''}${q.titreme ? ' · titreme' : ''}</span>`);
+  el.innerHTML = parca.join('');
+}
+alan.addEventListener('pointermove', ev => {
+  if (ev.pointerType !== 'mouse' || !kar || canliAcik) return;
+  const r = alan.getBoundingClientRect(); hoverT = Math.max(0, (alan.scrollLeft + ev.clientX - r.left) / pxs);
+  imlecYaz(hoverT);
+  if (!hoverBekle) { hoverBekle = true; requestAnimationFrame(() => { hoverBekle = false; izCiz(ses.currentTime || null); }); }
+});
+alan.addEventListener('pointerleave', () => { if (hoverT == null) return; hoverT = null; imlecYaz(null); izCiz(ses.currentTime || null); });
+function zoomAyarla(yeni) {
+  const VW = alan.clientWidth, merkezT = (alan.scrollLeft + VW / 2) / pxs;
+  const sig = VW / Math.max(sonSure, 0.5);
+  pxs = Math.max(Math.min(sig, 8), Math.min(600, yeni));
+  genis.style.width = Math.max(VW, Math.ceil(sonSure * pxs)) + 'px';
+  alan.scrollLeft = merkezT * pxs - VW / 2;
+  izCiz(ses.currentTime);
+}
+$('yakin').onclick = () => zoomAyarla(pxs * 1.6);
+$('uzak').onclick = () => zoomAyarla(pxs / 1.6);
+$('sigdir').onclick = () => zoomAyarla(alan.clientWidth / Math.max(sonSure, 0.5));
+
+// ---------- canlı ----------
+let ac = null, an = null, akis = null, kalibreTop = null;
+const sonKs = [];
+$('canli').onclick = async () => {
+  if (canliAcik) return canliDurdur();
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('yok');
+    akis = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) { durum('Bu görünümde mikrofon kullanılamıyor (sayfa korumalı bir çerçevede açılıyor). Telefonunla kaydedip "Kayıt yükle" ile analiz et.'); return; }
+  ses.pause();
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  an = ac.createAnalyser(); an.fftSize = 4096;
+  ac.createMediaStreamSource(akis).connect(an);
+  canliAcik = true; $('canli').textContent = 'Durdur'; $('kalibre').hidden = false; $('zoom').hidden = true;
+  $('izBaslik').textContent = 'Perde izi (canlı)'; durum('Dinleniyor…'); canliIz = [];
+  const ham = new Float32Array(an.fftSize);
+  let son = 0, oncF = null;
+  const dongu = now => {
+    if (!canliAcik) return;
+    requestAnimationFrame(dongu);
+    if (now - son < 30) { cetvelCiz(); return; }
+    son = now;
+    an.getFloatTimeDomainData(ham);
+    let x = ham, s = ac.sampleRate;
+    while (s > 26000) { x = seyrelt(x); s /= 2; }
+    const W = Math.round(s * 0.023), parca = x.subarray(x.length - 2 * W);
+    let en = 0; for (const v of parca) en += v * v;
+    const t = ac.currentTime, r = Math.sqrt(en / parca.length) > 0.004 ? yin(parca, s, 70, 1700, 0.15, oncF) : null;
+    oncF = r ? r.f : null;
+    if (r) { sonKs.push(hzToK(r.f, rastHz)); if (sonKs.length > 5) sonKs.shift(); } else sonKs.length = 0;
+    const km = sonKs.length >= 3 ? medyan(sonKs) : null;
+    canliIz.push({ t, k: km });
+    while (canliIz.length && canliIz[0].t < t - 10) canliIz.shift();
+    if (km != null) { okumaYaz(km, kToHz(km, rastHz)); if (kalibreTop) kalibreTop.push(kToHz(km, rastHz)); }
+    izCiz(null); cetvelCiz();
+  };
+  requestAnimationFrame(dongu);
+};
+function canliDurdur() {
+  canliAcik = false; akis?.getTracks().forEach(t => t.stop()); ac?.close();
+  $('canli').textContent = 'Canlı dinle'; $('kalibre').hidden = true; $('izBaslik').textContent = 'Perde izi'; $('zoom').hidden = !kar;
+  durum('Durduruldu.'); izCiz(ses.currentTime);
+}
+$('kalibre').onclick = () => {
+  kalibreTop = []; durum(`${refP.ad} perdesini 2 saniye düz tut…`);
+  setTimeout(() => { const t = kalibreTop; kalibreTop = null; if (!t || t.length < 20) return durum('Yeterli ses gelmedi, tekrar dene.'); rastAyarla(medyan(t), refP); }, 2000);
+};
+
+// ---------- dosya ve gürültü azaltma ----------
+let hamMono = null, hamSr = 0, hamDosya = null, kirpildi = false, sesUrl = null, rn = null, calSes = null;
+const gs = $('gurultu');
+gs.checked = oku('koma.gurultu') === '1';
+gs.onchange = () => { sakla('koma.gurultu', gs.checked ? '1' : '0'); if (hamMono) isle(); };
+$('yukleBtn').onclick = () => $('dosya').click();
+$('dosya').onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  ev.target.value = '';
+  if (canliAcik) canliDurdur();
+  durum('Kayıt çözülüyor…');
+  try {
+    const ab = await f.arrayBuffer();
+    const C = window.AudioContext || window.webkitAudioContext, a = new C();
+    const buf = await new Promise((res, rej) => { const p = a.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+    a.close?.();
+    const n = Math.min(buf.length, Math.round(buf.sampleRate * 600));
+    const mono = new Float32Array(n);
+    for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / buf.numberOfChannels; }
+    hamMono = mono; hamSr = buf.sampleRate; hamDosya = f; kirpildi = buf.length > n;
+  } catch (e) { return durum('Bu ses dosyası açılamadı. m4a, mp3 ya da wav dene.'); }
+  isle();
+};
+async function rnYukle() {
+  if (rn) return rn;
+  durum('Gürültü azaltma modeli yükleniyor (yaklaşık 5 MB, bir kez)…');
+  const m = await import('https://cdn.jsdelivr.net/npm/@shiguredo/rnnoise-wasm@2025.1.5/dist/rnnoise.js');
+  rn = await m.Rnnoise.load(); return rn;
+}
+async function yeniOrnekle(x, sr, hedef) {
+  if (sr === hedef) return x.slice();
+  const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const oc = new OC(1, Math.ceil(x.length * hedef / sr), hedef);
+  const b = oc.createBuffer(1, x.length, sr); b.getChannelData(0).set(x);
+  const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start();
+  const r = await new Promise((res, rej) => { oc.oncomplete = e => res(e.renderedBuffer); const p = oc.startRendering(); if (p && p.then) p.then(res, rej); });
+  return r.getChannelData(0).slice();
+}
+async function temizle(x, sr) {
+  const r = await rnYukle(), y = await yeniOrnekle(x, sr, 48000), st = r.createDenoiseState(), fs = r.frameSize, fr = new Float32Array(fs);
+  for (let o = 0; o + fs <= y.length; o += fs) {
+    for (let i = 0; i < fs; i++) fr[i] = y[o + i] * 32768;
+    st.processFrame(fr);
+    for (let i = 0; i < fs; i++) y[o + i] = fr[i] / 32768;
+    if ((o / fs) % 500 === 0) { durum(`Gürültü azaltılıyor… %${Math.round(o / y.length * 100)}`); await new Promise(z => setTimeout(z, 0)); }
+  }
+  st.destroy(); return y;
+}
+function wav(x, sr) {
+  const b = new DataView(new ArrayBuffer(44 + x.length * 2)), w = (o, t) => { for (let i = 0; i < t.length; i++) b.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); b.setUint32(4, 36 + x.length * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) b.setInt16(44 + 2 * i, Math.max(-32767, Math.min(32767, Math.round(x[i] * 32767))), true);
+  return new Blob([b], { type: 'audio/wav' });
+}
+async function isle() {
+  ses.pause();
+  let x = hamMono, sr = hamSr, kaynak = hamDosya, not = '';
+  if (gs.checked) {
+    try { x = await temizle(hamMono, hamSr); sr = 48000; kaynak = wav(x, sr); not = ' Gürültü azaltıldı; çalınan ses temizlenmiş hâli.'; }
+    catch (e) { not = ' Gürültü azaltma yüklenemedi, ham kayıt analiz edildi.'; x = hamMono; sr = hamSr; }
+  }
+  sonSure = x.length / sr; calSes = { x, sr, kaynak };
+  if (sesUrl) URL.revokeObjectURL(sesUrl);
+  sesUrl = URL.createObjectURL(kaynak); ses.src = sesUrl; ses.playbackRate = +$('hiz').value;
+  $('tasima').hidden = false; $('zoom').hidden = false; $('tpBolum').hidden = false; tpSifirla();
+  $('konum').max = sonSure.toFixed(2); $('toplam').textContent = sure(sonSure); $('gecen').textContent = sure(0); $('konum').value = 0;
+  durum('Analiz ediliyor…');
+  await new Promise(z => setTimeout(z, 30));
+  const t0 = performance.now();
+  kar = analizEt(x, sr, 440);
+  const VW = alan.clientWidth; pxs = sonSure * 60 < VW ? VW / Math.max(sonSure, 0.5) : 60; alan.scrollLeft = 0;
+  yenidenHesapla();
+  durum(`${hamDosya.name}: ${notlar.filter(q => !q.susleme).length} ana nota, ${notlar.reduce((u, q) => u + (q.suslemeler || []).length, 0)} süsleme, ${tr(sonSure, 1)} sn (${Math.round(performance.now() - t0)} ms).${kirpildi ? ' İlk 10 dakika analiz edildi.' : ''}${not}`);
+}
+// kareler 440 referansıyla bir kez hesaplanır; Rast, makam ya da ayrıntı değişince yeniden notalanır
+function yenidenHesapla() {
+  if (!kar) return;
+  const kayd = 53 * Math.log2(440 / rastHz);
+  const r = notala(kar.map(f => ({ ...f, k: f.k == null ? null : f.k + kayd })), ayrinti, makam.dizi);
+  notlar = r.notlar; ip = r.ip;
+  prof = $('profilAc').checked ? profilUygula(notlar, makam.dizi) : null;
+  izCiz(ses.currentTime); diziYaz(); listeYaz();
+  const enUzun = notlar.slice().sort((a, b) => (b.t1 - b.t0) - (a.t1 - a.t0))[0];
+  if (enUzun) { okumaYaz(gorK(enUzun), kToHz(enUzun.k, rastHz), gor(enUzun).perde); gosterK = null; cetvelCiz(); }
+}
+
+// ---------- icra edilen dizi ----------
+function diziYaz() {
+  $('diziBolum').hidden = !prof;
+  if (!prof) return;
+  $('diziNot').textContent = `Her perdenin icrada okunduğu yer (süreye göre ağırlıklı, akort kayması çıkarılmış)${makam.dizi ? `; perdeler ${makam.ad} dizisine göre adlandırıldı` : ''}. Altındaki etiketler o perdenin, hemen ardından gelen perdeye göre nerede okunduğunu gösterir; örneğin "↓ Dügâh'a" Dügâh'a inerken. Çubukta orta çizgi AEU konumu, kenarlar ±3 koma, ince çizgiler bu bağlamlar.`;
+  const yer = f => 50 + Math.max(-3, Math.min(3, f)) / 3 * 50;
+  $('dizi').innerHTML = `<div class="dz bas"><span>Perde</span><span class="sag">İcrada</span><span class="gz">AEU ↔ icra</span><span class="sag"><span class="uzun">AEU'dan fark</span><span class="kisa">Fark</span></span></div>` + prof.dizi.map(p => {
+    const f = Math.max(-3, Math.min(3, p.fark)), sol = 50 + Math.min(0, f) / 3 * 50, gen = Math.abs(f) / 3 * 50;
+    const bg = p.baglam.filter(b => b.n >= 1).slice(0, 4);
+    return `<div class="dz"><span>${p.perde.ad}<small>AEU ${p.aeuK} · ${p.n} nota · ${tr(p.sure, 1)} sn</small></span><span class="sag">${tr(p.k, 1)}</span><span class="fark gz"><i class="${Math.abs(p.fark) > 0.5 ? 'kotu' : ''}" style="left:${sol}%;width:max(${gen}%,2px)"></i>${bg.map(b => `<b style="left:${yer(b.k - p.aeuK)}%" title="${b.hedef.ad}"></b>`).join('')}</span><span class="sag ${Math.abs(p.fark) <= 0.5 ? 'iyi' : 'kotu'}">${isaretli(p.fark)} k<small>${isaretli(p.fark * KOMA_CENT, 0)} cent</small></span>${bg.length ? `<div class="baglam">${bg.map(b => `<span>${b.hedef.k > p.aeuK ? '↑' : '↓'} ${yonelme(b.hedef.ad)}: <b>${tr(b.k, 1)}</b> <span class="muted" style="border:0;padding:0;background:none">(${b.n}, ${isaretli(b.k - p.aeuK)})</span></span>`).join('')}</div>` : ''}</div>`;
+  }).join('');
+}
+
+// ---------- nota listesi ----------
+function susAdi(s) {
+  if (s.titreme) {
+    const A = (prof && s.perdeD) ? s.perdeD : s.perde, B = (prof && s.titreme.perdeD) ? s.titreme.perdeD : s.titreme.perde;
+    return prof && s.titreme.merkez ? `${s.titreme.merkez.perde.ad} titreşimi ±${tr(s.titreme.merkez.genlik, 1)} (${s.titreme.n} vuruş)` : `${A.ad}↔${B.ad} titremesi (${s.titreme.n} vuruş)`;
+  }
+  const p = (prof && s.perdeD) ? s.perdeD : s.perde;
+  return `${p.ad}${s.supheli ? ' (şüpheli)' : ''}`;
+}
+function susMetni(q) {
+  const ss = q.suslemeler || [];
+  if (!ss.length) return '';
+  const on = ss.filter(s => s.t1 <= q.c0 + 0.02), arka = ss.filter(s => s.t0 >= q.c1 - 0.02), ic = ss.filter(s => !on.includes(s) && !arka.includes(s));
+  const yaz = v => v.map(s => `${susAdi(s)} ${tr(s.t1 - s.t0, 2)} sn`).join(', ');
+  return [on.length ? `önünde: ${yaz(on)}` : '', ic.length ? `içinde: ${yaz(ic)}` : '', arka.length ? `ardında: ${yaz(arka)}` : ''].filter(Boolean).join(' · ');
+}
+function listeYaz() {
+  $('sonuc').hidden = !notlar.length;
+  notaYenile();
+  const ss = notlar.reduce((u, q) => u + (q.suslemeler || []).length, 0);
+  $('susSay').textContent = ss ? `(${ss})` : '';
+  $('kaymaTh').hidden = !prof;
+  $('liste').innerHTML = notlar.map((q, i) => {
+    const v = gor(q);
+    if (q.titreme) {
+      return `<tr data-i="${i}" class="tit"><td class="zaman" data-t="${q.t0}">${sure(q.t0)}</td><td>${susAdi(q)}</td><td class="gizle"></td><td class="sag">${isaretli(v.sapma)}</td><td class="gizle"></td>${prof ? `<td class="sag gizle">${isaretli(q.kayma)}</td>` : ''}<td class="sag gizle">${tr(q.t1 - q.t0, 2)} sn</td><td></td></tr>`;
+    }
+    const not = [q.gecis ? 'geçiş notası: iki ana nota arasında melodinin bir basamağı' : '', q.supheli ? 'şüpheli: perde aralığının dışında, dinleyip kontrol et' : '', q.susleme ? 'tek başına kısa ses' : '', q.kuyruk ? 'karar kuyruğu dahil' : '', q.vib ? `vibrato ${tr(q.vib.hz, 1)} Hz ±${tr(q.vib.genlik, 1)} koma` : '', susMetni(q)].filter(Boolean).join(' · ');
+    const kendi = prof && q.kendi != null ? ` · kendi perdesinden ${isaretli(q.kendi)}` : '';
+    return `<tr data-i="${i}" class="${q.susleme ? 'sus' : ''}${q.supheli ? ' sup' : ''}"><td class="zaman" data-t="${q.t0}">${sure(q.t0)}</td><td>${v.perde.ad}${not ? `<small>${not}</small>` : ''}</td><td class="gizle">${yaziliAd(v.perde)}</td><td class="sag ${Math.abs(v.sapma) <= 0.5 ? 'iyi' : 'kotu'}">${isaretli(v.sapma)} koma${kendi ? `<small>${kendi}</small>` : ''}</td><td class="sag gizle">${(q.suslemeler || []).length || ''}</td>${prof ? `<td class="sag gizle">${isaretli(q.kayma)}</td>` : ''}<td class="sag gizle">${tr(q.t1 - q.t0, 2)} sn</td><td class="sag"><button data-i="${i}">${refP.ad} say</button></td></tr>`;
+  }).join('');
+  if (prof) {
+    const d = prof.kay.ornek.map(o => o.d);
+    $('kaymaOzet').textContent = `Akort, kaydın genelindeki perdelere göre ${isaretli(Math.min(...d))} ile ${isaretli(Math.max(...d))} koma arasında kayıyor. Perde adları kayma çıkarılarak, icracının kendi perdelerine göre verildi; sapma sütunu AEU'ya göre.`;
+  } else $('kaymaOzet').textContent = 'Perde adları ham ölçüme göre en yakın AEU perdesi.';
+}
+$('liste').onclick = e => {
+  const z = e.target.closest('td.zaman'); if (z) return git(+z.dataset.t, true);
+  const b = e.target.closest('button'); if (!b) return;
+  rastAyarla(kToHz(notlar[+b.dataset.i].k, rastHz), refP);
+};
+$('kopyala').onclick = async () => {
+  const bas = [`Ahenk: ${ahenk.ad}, Rast = ${tr(rastHz, 2)} Hz, makam: ${makam.ad}, ayrıntı: ${ayrinti}`];
+  if (prof) bas.push('İcra edilen dizi: ' + prof.dizi.map(p => `${p.perde.ad} ${p.k.toFixed(1)} (AEU ${p.aeuK}, ${p.n} nota${p.baglam.length ? '; ' + p.baglam.map(b => `→${b.hedef.ad} ${b.k.toFixed(1)} (${b.n})` ).join(', ') : ''})`).join(' | '));
+  bas.push('zaman(sn)\tperde\tsapma_AEU(koma)\tkayma\tvibrato(Hz)\tvibrato_genlik(koma)\tsüre(sn)\tham_konum(koma)\tnot\tsüslemeler');
+  const satir = bas.concat(notlar.map(q => { const v = gor(q); return [q.t0.toFixed(2), q.titreme ? `${v.perde.ad}↔${(prof ? q.titreme.perdeD : q.titreme.perde).ad}` : v.perde.ad, v.sapma.toFixed(2), prof ? q.kayma.toFixed(2) : '', q.vib ? q.vib.hz.toFixed(1) : '', q.vib ? q.vib.genlik.toFixed(1) : '', (q.t1 - q.t0).toFixed(2), q.k.toFixed(2), [q.gecis ? 'geçiş notası' : '', q.supheli ? 'şüpheli' : '', q.susleme ? 'süsleme' : '', q.titreme ? 'titreme×' + q.titreme.n + (prof && q.titreme.merkez ? ' (' + q.titreme.merkez.perde.ad + ' titreşimi)' : '') : '', q.kuyruk ? 'kuyruk' : '', q.oktavDuz ? 'oktav' : '', q.hedef ? '→' + q.hedef.ad : ''].filter(Boolean).join(','), susMetni(q)].join('\t'); })).join('\n');
+  try { await navigator.clipboard.writeText(satir); $('kopyala').textContent = 'Kopyalandı'; setTimeout(() => $('kopyala').textContent = 'Sonuçları kopyala', 1800); }
+  catch (e) { durum('Kopyalanamadı; tabloyu ekran görüntüsüyle gönderebilirsin.'); }
+};
+
+
+// ---------- Nota modeli: süre değerleri, usul, düzenleme ----------
+const SMUFL_ARIZA = { 1: 'accidentalKomaSharp', 4: 'accidentalBakiyeSharp', 5: 'accidentalKucukMucennebSharp', 8: 'accidentalBuyukMucennebSharp', '-1': 'accidentalKomaFlat', '-4': 'accidentalBakiyeFlat', '-5': 'accidentalKucukMucennebFlat', '-8': 'accidentalBuyukMucennebFlat' };
+const ADIM_HARF = { Do: 'C', Re: 'D', Mi: 'E', Fa: 'F', Sol: 'G', La: 'A', Si: 'B' };
+const xe = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
+const PERDE_K = new Map(); for (const p of TUM) if (!PERDE_K.has(p.k)) PERDE_K.set(p.k, p);
+const perdeK = k => PERDE_K.get(k) || enYakinPerde(k);
+let tempoElle = null, NN = null, OTO = null, duzenli = null, duzAnahtar = null;
+function tempoTahmin() {
+  const d = notlar.filter(q => !q.susleme && !q.titreme).map(q => q.t1 - q.t0).sort((a, b) => a - b);
+  if (!d.length) return 60;
+  const sekizlik = d[Math.floor(d.length / 2)]; // en sık süre sekizlik kabul edilir
+  let bpm = 60 / (2 * sekizlik);
+  while (bpm > 132) bpm /= 2; while (bpm < 44) bpm *= 2;
+  return Math.round(bpm);
+}
+function tempoGuncelle() { const t = tempoElle || tempoTahmin(); $('tempo').value = t; return t; }
+$('tempo').onchange = () => { const v = +$('tempo').value; tempoElle = v >= 20 && v <= 240 ? Math.round(v) : null; notaYenile(); };
+const SURELER = [[16, 'whole', 0], [12, 'half', 1], [8, 'half', 0], [6, 'quarter', 1], [4, 'quarter', 0], [3, 'eighth', 1], [2, 'eighth', 0], [1, '16th', 0]];
+const HIZA = { 16: 16, 12: 16, 8: 8, 6: 4, 4: 4, 3: 2, 2: 2, 1: 1 };
+const DEGER_AD = { 1: 'onaltılık', 2: 'sekizlik', 3: 'noktalı sekizlik', 4: 'dörtlük', 6: 'noktalı dörtlük', 8: 'ikilik', 12: 'noktalı ikilik', 16: 'birlik' };
+const tekDeger = u => SURELER.reduce((b, x) => Math.abs(Math.log(x[0] / u)) < Math.abs(Math.log(b[0] / u)) ? x : b);
+const yazili = p => { const kz = yaziliKonum(p); return { s: ADIM_HARF[kz.nota], o: kz.oktav, a: kz.ariza, adim: kz.adim, alter: +(kz.ariza * 1200 / 53 / 100).toFixed(4) }; };
+// usuller: L = ölçü boyu (onaltılık), grup = kiriş ve bölme grupları (onaltılık)
+const USULLER = [
+  { id: 'serbest', ad: 'Usulsüz (ölçüsüz)', L: 16 },
+  { id: 'nimsofyan', ad: 'Nim Sofyan · 2/4', ust: 2, alt: 4, L: 8 },
+  { id: 'semai', ad: 'Semâî · 3/4', ust: 3, alt: 4, L: 12 },
+  { id: 'sofyan', ad: 'Sofyan · 4/4', ust: 4, alt: 4, L: 16 },
+  { id: 'turkaksagi', ad: 'Türk Aksağı · 5/8', ust: 5, alt: 8, L: 10, grup: [4, 6] },
+  { id: 'yuruksemai', ad: 'Yürük Semâî · 6/8', ust: 6, alt: 8, L: 12, grup: [6, 6] },
+  { id: 'devrihindi', ad: 'Devr-i Hindî · 7/8', ust: 7, alt: 8, L: 14, grup: [6, 4, 4] },
+  { id: 'duyek', ad: 'Düyek · 8/8', ust: 8, alt: 8, L: 16, grup: [4, 4, 4, 4] },
+  { id: 'aksak', ad: 'Aksak · 9/8', ust: 9, alt: 8, L: 18, grup: [4, 4, 4, 6] },
+  { id: 'curcuna', ad: 'Curcuna · 10/8', ust: 10, alt: 8, L: 20, grup: [6, 4, 4, 6] },
+];
+const usulBul = id => USULLER.find(u => u.id === id) || USULLER[0];
+// kayıttan otomatik eser: notalar en yakın süreye yuvarlanır, boşluklar es olur
+function otoEser() {
+  const bpm = tempoGuncelle(), on6 = 60 / bpm / 4;
+  const ana = notlar.filter(q => !q.susleme || q.gecis || q.pasaj).slice().sort((a, b) => a.t0 - b.t0);
+  if (!ana.length) return null;
+  const sifir = ana[0].t0;
+  const kon = t => { const u = (t - sifir) / on6, u8 = 2 * Math.round(u / 2); return Math.abs(u - u8) < 0.6 ? u8 : Math.round(u); };
+  const ol = []; let son = 0;
+  for (const q of ana) {
+    const b = Math.max(kon(q.t0), son);
+    const sus = !$('carpma').checked ? [] : (q.suslemeler || []).filter(z => z.t1 <= q.c0 + 0.02 && !z.titreme && !z.supheli).map(z => ((prof && z.perdeD) ? z.perdeD : z.perde).k);
+    ol.push({ q, b, k: gor(q).perde.k, tr: !!q.titreme, sus });
+    son = b + 1;
+  }
+  for (let i = 0; i < ol.length; i++) { // ney sesi bağlıdır: sonraki notaya kadar; gerçek boşlukta es
+    const o = ol[i], n = ol[i + 1];
+    let e = Math.max(o.b + 1, kon(o.q.t1));
+    if (n && (e > n.b || n.q.t0 - o.q.t1 < 0.15 || n.b - e <= 1)) e = n.b;
+    o.e = e;
+  }
+  const olay = [], harita = new Map(); let pos = 0;
+  for (const o of ol) {
+    if (o.b > pos) olay.push({ es: true, u: o.b - pos });
+    const ev = { k: o.k, u: o.e - o.b, tr: o.tr, sus: o.sus, t0: o.q.t0, t1: o.q.t1 };
+    olay.push(ev); harita.set(o.q, ev); pos = o.e;
+  }
+  const ad = (hamDosya && hamDosya.name || 'Kayıt').replace(/\.[^.]+$/, '');
+  return { ad, bpm, usul: 'serbest', kay: 0, olay, harita };
+}
+// bir süreyi ölçü içinde, vuruşa/gruba oturan standart değerlere böler (bağlı)
+function bol(bas, uz, U) {
+  const out = [], sinir = U.grup ? U.grup.reduce((a, g) => (a.push((a[a.length - 1] || 0) + g), a), []) : null;
+  while (uz > 0) {
+    let lim = uz, g0 = 0;
+    if (sinir) { const gi = sinir.findIndex(e => e > bas); g0 = gi > 0 ? sinir[gi - 1] : 0; lim = Math.min(uz, sinir[gi] - bas); }
+    const rel = bas - g0, sec = SURELER.find(([d]) => d <= lim && rel % HIZA[d] === 0) || SURELER[7];
+    out.push(sec); bas += sec[0]; uz -= sec[0];
+  }
+  return out;
+}
+const arizaOlcu = (x, onceki) => x.a ? (onceki === x.a ? null : x.a) : (onceki ? 'n' : null);
+const arizaSerbest = (x, onceki) => x.a ? x.a : (onceki ? 'n' : null); // ölçü çizgisi yoksa her arızalı nota işaretini taşır
+// eseri ölçülere (usulsüzse görünmez 16'lık bölümlere) yerleştirir
+function yerlestir(E) {
+  const U = usulBul(E.usul), L = U.L, olculu = U.id !== 'serbest', arz = olculu ? arizaOlcu : arizaSerbest;
+  const pos0 = olculu && E.kay ? L - E.kay : 0;
+  let pos = pos0; const yer = E.olay.map(o => { const r = { o, b: pos, e: pos + o.u }; pos += o.u; return r; });
+  const bitis = pos, olcular = []; let i = 0, gorulen = {};
+  for (let m = 0; m * L < bitis; m++) {
+    const m0 = m * L, m1 = m0 + L, liste = []; liste.m0 = m0;
+    if (olculu) gorulen = {};
+    const esYaz = (bas, uz, o) => { let j = 0; for (const [d, tip, nok] of bol(bas - m0, uz, U)) { liste.push({ es: true, b: bas, d, tip, nok, o, ilk: j++ === 0 }); bas += d; } };
+    let t = m === 0 ? pos0 : m0;
+    while (t < m1) {
+      while (i < yer.length && yer[i].e <= t) i++;
+      const y = yer[i];
+      if (!y) { if (olculu) esYaz(t, m1 - t, null); break; }
+      const o = y.o, sonu = Math.min(y.e, m1), ilk = t === y.b, sonP = sonu === y.e;
+      if (o.es) { esYaz(t, sonu - t, o); t = sonu; continue; }
+      const p = perdeK(o.k), x = yazili(p), anahtar = x.s + x.o;
+      const sus = ilk ? (o.sus || []).map(k => { const zp = perdeK(k), z = yazili(zp), zk = z.s + z.o, ar = arz(z, gorulen[zk]); gorulen[zk] = z.a; return { x: z, ar, p: zp }; }) : [];
+      const dilim = bol(t - m0, sonu - t, U);
+      let u = t;
+      dilim.forEach(([d, tip, nok], j) => {
+        const bastan = ilk && j === 0, sona = sonP && j === dilim.length - 1;
+        const ar = bastan ? arz(x, gorulen[anahtar]) : null;
+        gorulen[anahtar] = x.a;
+        liste.push({ b: u, d, tip, nok, x, p, ar, tieBas: !sona, tieSon: !bastan, ilk: bastan, sus: bastan ? sus : [], o });
+        u += d;
+      });
+      t = sonu;
+    }
+    olcular.push(liste);
+  }
+  return { ad: E.ad, bpm: E.bpm, usul: E.usul, kay: E.kay || 0, U, olculu, olcular, olay: E.olay, adlar: E.adlar !== false };
+}
+function musicxmlUret() {
+  const N = NN; if (!N) return null;
+  const { bpm, ad, U, olculu } = N;
+  const yari = Math.round(12 * Math.log2(rastHz / 392)); // ahenk: yazılı Rast (Sol4) → çalınan Rast
+  const okt = Math.floor(yari / 12), kro = yari - 12 * okt, DIA = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
+  const pitchXml = x => `<pitch><step>${x.s}</step>${x.a ? `<alter>${x.alter}</alter>` : ''}<octave>${x.o}</octave></pitch>`;
+  const arXml = ar => ar == null ? '' : ar === 'n' ? '<accidental>natural</accidental>' : `<accidental smufl="${SMUFL_ARIZA[ar]}">other</accidental>`;
+  const ust = olculu ? U.ust : 4, altD = olculu ? U.alt : 4;
+  const xml = N.olcular.map((liste, m) => {
+    const parca = [];
+    if (m === 0) parca.push(`<attributes><divisions>4</divisions><key><fifths>0</fifths></key><time${olculu ? '' : ' print-object="no"'}><beats>${ust}</beats><beat-type>${altD}</beat-type></time><clef><sign>G</sign><line>2</line></clef>${yari ? `<transpose><diatonic>${DIA[kro] + 7 * okt}</diatonic><chromatic>${kro + 12 * okt}</chromatic></transpose>` : ''}</attributes>`,
+      `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`,
+      `<direction placement="above"><direction-type><words>${xe(`${olculu ? U.ad.split(' · ')[0] + ' · ' : ''}${makam.ad} · ${ahenk.ad} ahenk · AEU`)}</words></direction-type></direction>`);
+    for (const it of liste) {
+      if (it.es) { parca.push(`<note><rest/><duration>${it.d}</duration><voice>1</voice><type>${it.tip}</type>${it.nok ? '<dot/>' : ''}</note>`); continue; }
+      for (const z of it.sus) parca.push(`<note><grace slash="yes"/>${pitchXml(z.x)}<voice>1</voice><type>16th</type>${arXml(z.ar)}</note>`);
+      const tie = [it.tieSon ? 'stop' : '', it.tieBas ? 'start' : ''].filter(Boolean);
+      const nt = [...tie.map(k => `<tied type="${k}"/>`), ...(it.ilk && it.o.tr ? ['<ornaments><trill-mark/></ornaments>'] : [])];
+      parca.push(`<note>${pitchXml(it.x)}<duration>${it.d}</duration>${tie.map(k => `<tie type="${k}"/>`).join('')}<voice>1</voice><type>${it.tip}</type>${it.nok ? '<dot/>' : ''}${arXml(it.ar)}${nt.length ? `<notations>${nt.join('')}</notations>` : ''}${it.ilk ? `<lyric><text>${xe(it.p.ad)}</text></lyric>` : ''}</note>`);
+    }
+    if (!olculu && m < N.olcular.length - 1) parca.push('<barline location="right"><bar-style>none</bar-style></barline>');
+    return `<measure number="${olculu && N.kay ? m : m + 1}"${olculu && N.kay && m === 0 ? ' implicit="yes"' : ''}>${parca.join('')}</measure>`;
+  });
+  return {
+    ad, olcu: N.olcular.length, nota: N.olay.filter(o => !o.es).length, bpm,
+    xml: `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0"><work><work-title>${xe(ad)}</work-title></work><identification><encoding><software>Koma Ölçer</software><encoding-description>AEU 53 koma; alter yarım ses cinsinden (1 koma = 0,2264)</encoding-description></encoding></identification><part-list><score-part id="P1"><part-name>${xe(makam.ad)}</part-name></score-part></part-list><part id="P1">
+${xml.join('\n')}
+</part></score-partwise>
+`,
+  };
+}
+
+// ---------- Nota dizgisi (ekran, düzenleyici ve PDF için ortak çizim) ----------
+const GLIF = { bas: { whole: '', half: '' }, kara: '', es: { whole: '', half: '', quarter: '', eighth: '', '16th': '' },
+  bayrak: { eighth: ['', ''], '16th': ['', ''] }, nokta: '', metro: '', tr: '', anahtar: '', dogal: '' };
+const rakam = n => String(n).split('').map(c => String.fromCharCode(0xE080 + +c)).join('');
+const arGlif = ar => ar === 'n' ? GLIF.dogal : ARIZA_GLIF[ar];
+const KAFA = 1.18; // kara nota başı genişliği (porte aralığı)
+function notaBasi(g, X, adim, tip, nok, s, y, renk, ops = {}) {
+  const olc = ops.olcek || 1, fs = 4 * s * olc, Y = y(adim), bw = (tip === 'whole' ? 1.69 : KAFA) * s * olc;
+  g.fillStyle = renk; g.strokeStyle = renk; g.font = `${fs}px KomaNota`;
+  g.lineWidth = Math.max(1, 0.16 * s); const yc = st => { const Yy = Math.round(y(st)) + 0.5; g.beginPath(); g.moveTo(X - 0.4 * s, Yy); g.lineTo(X + bw + 0.4 * s, Yy); g.stroke(); };
+  for (let st = 28; st >= adim; st -= 2) yc(st); for (let st = 40; st <= adim; st += 2) yc(st);
+  g.fillText(tip === 'whole' ? GLIF.bas.whole : tip === 'half' ? GLIF.bas.half : GLIF.kara, X, Y);
+  if (nok) g.fillText(GLIF.nokta, X + bw + 0.45 * s, adim % 2 === 0 ? y(adim + 1) : Y);
+  if (tip === 'whole') return { yukari: adim < 34, sapX: X + bw / 2, sapUc: Y, Y, bw };
+  const yukari = ops.yukari ?? adim < 34, st = 0.12 * s, sapX = yukari ? X + bw - st / 2 : X + st / 2;
+  let sapUc = ops.sapUc ?? (yukari ? Math.min(Y - 3.5 * s * olc, y(34)) : Math.max(Y + 3.5 * s * olc, y(34)));
+  if (ops.olcek) sapUc = yukari ? Y - 2.6 * s * olc : Y + 2.6 * s * olc;
+  g.lineWidth = st; g.beginPath(); g.moveTo(sapX, Y + (yukari ? -0.17 : 0.17) * s); g.lineTo(sapX, sapUc); g.stroke();
+  if (!ops.kiris && GLIF.bayrak[tip]) g.fillText(GLIF.bayrak[tip][yukari ? 0 : 1], sapX - st / 2, sapUc);
+  return { yukari, sapX, sapUc, Y, bw };
+}
+function esCiz(g, X, it, s, y, renk) {
+  g.fillStyle = renk; g.font = `${4 * s}px KomaNota`;
+  g.fillText(GLIF.es[it.tip], X, it.tip === 'whole' ? y(36) : y(34));
+  if (it.nok) g.fillText(GLIF.nokta, X + 1.6 * s, y(35));
+}
+function yer(it) {
+  let w = 2.1 + 1.9 * Math.log2(it.d + 1);
+  if (!it.es) { if (it.ar != null) w += 1.6; w += it.sus.length * 1.9 + (it.sus.some(z => z.ar != null) ? 1.3 : 0); if (it.nok) w += 0.5; }
+  return w;
+}
+function dizgi(N, W, s) {
+  const SOL = 5.2 * s, ILK = N.olculu ? (5.2 + 1.2 * Math.max(rakam(N.U.ust).length, rakam(N.U.alt).length) + 1.6) * s : SOL, sistemler = [];
+  let cur = null;
+  N.olcular.forEach((ol, mi) => {
+    const dogal = (ol.reduce((u, it) => u + yer(it), 0) + 1.6) * s;
+    if (!cur || cur.bas + cur.w + dogal > W - 0.5 * s && cur.olcular.length) { cur = { bas: sistemler.length ? SOL : ILK, w: 0, olcular: [] }; sistemler.push(cur); }
+    cur.olcular.push({ mi, ol, dogal }); cur.w += dogal;
+  });
+  sistemler.forEach((sy, si) => {
+    const son = si === sistemler.length - 1, alan = W - 0.5 * s - sy.bas;
+    const olc = son && sy.w < alan * 0.75 ? 1 : alan / sy.w;
+    let X = sy.bas;
+    for (const m of sy.olcular) {
+      m.x0 = X; let x = X + 0.9 * s * olc;
+      for (const it of m.ol) {
+        const w = yer(it) * s * olc;
+        let on = 0; if (!it.es) { on = it.sus.length * 1.9 * s + (it.sus.some(z => z.ar != null) ? 1.3 * s : 0); it.susX = x; if (it.ar != null) on += 1.6 * s; }
+        it.px = x + on; it.slot = [x, x + w];
+        if (it.es && it.d === N.U.L) it.px = X + m.dogal * olc / 2 - 0.8 * s;
+        x += w;
+      }
+      m.x1 = X + m.dogal * olc; X = m.x1;
+    }
+    sy.sag = X;
+  });
+  return sistemler;
+}
+function kirisGrup(ol, U) {
+  const sinir = U.grup ? U.grup.reduce((a, g) => (a.push((a[a.length - 1] || 0) + g), a), []) : null;
+  const grupNo = b => { const r = b - ol.m0; return sinir ? sinir.findIndex(e => e > r) : Math.floor(r / 4); };
+  const gr = []; let cur = null;
+  for (const it of ol) {
+    const uygun = !it.es && it.d < 4;
+    if (uygun && cur && grupNo(it.b) === grupNo(cur[cur.length - 1].b)) cur.push(it);
+    else { if (cur && cur.length > 1) gr.push(cur); cur = uygun ? [it] : null; }
+  }
+  if (cur && cur.length > 1) gr.push(cur);
+  return gr;
+}
+const SIS_UST = 7, SIS_BOY = 19;
+function sistemCiz(g, N, sy, si, top, s, R, ops = {}) {
+  const ustCizgi = top + SIS_UST * s, alt = ustCizgi + 4 * s, y = adim => alt - (adim - 30) * s / 2;
+  const L = 0, Rr = sy.sag;
+  g.textBaseline = 'alphabetic';
+  // seçili notanın zemini
+  if (ops.secili) for (const m of sy.olcular) for (const it of m.ol) if (it.o && it.o === ops.secili) {
+    g.fillStyle = R.secZemin; g.fillRect(it.slot[0], y(45), it.slot[1] - it.slot[0], y(23) - y(45));
+  }
+  g.strokeStyle = R.cizgi; g.lineWidth = Math.max(1, 0.13 * s);
+  for (let i = 0; i < 5; i++) { const Y = Math.round(y(30 + 2 * i)) + 0.5; g.beginPath(); g.moveTo(L, Y); g.lineTo(Rr, Y); g.stroke(); }
+  g.fillStyle = R.ink; g.font = `${4 * s}px KomaNota`; g.fillText(GLIF.anahtar, L + 0.6 * s, y(32));
+  if (si === 0 && N.olculu) { g.fillText(rakam(N.U.ust), L + 4.6 * s, y(36)); g.fillText(rakam(N.U.alt), L + 4.6 * s, y(32)); }
+  if (N.olculu) { g.font = `${Math.max(9, 1.2 * s)}px Rubik, sans-serif`; g.fillStyle = R.soluk; g.fillText(String(sy.olcular[0].mi + (N.kay ? 0 : 1) || ''), L + 0.3 * s, ustCizgi - 1.2 * s); }
+  sy.olcular.forEach((m, j) => {
+    const son = ops.sonSistem && j === sy.olcular.length - 1;
+    if (!N.olculu && !son) return;
+    g.fillStyle = R.ink; g.fillRect(m.x1 - (son ? 0.6 * s : 0.08 * s), y(38), son ? 0.5 * s : Math.max(1, 0.16 * s), 4 * s);
+    if (son) g.fillRect(m.x1 - 1.1 * s, y(38), Math.max(1, 0.16 * s), 4 * s);
+  });
+  if (si === 0 && ops.tempo) {
+    g.fillStyle = R.ink; g.font = `${3 * s}px KomaNota`; g.fillText(GLIF.metro, L + 0.6 * s, top + 2.4 * s);
+    g.font = `${1.5 * s}px Rubik, sans-serif`; g.fillText(`= ${ops.tempo}`, L + 2.2 * s, top + 2.4 * s);
+  }
+  const konum = [];
+  let adSag = [-1e9, -1e9];
+  for (const m of sy.olcular) {
+    const gruplar = kirisGrup(m.ol, N.U), grupOf = new Map();
+    for (const gr of gruplar) {
+      const ort = gr.reduce((u, it) => u + it.x.adim, 0) / gr.length, yukari = ort < 34;
+      const uc = yukari ? Math.min(...gr.map(it => y(it.x.adim))) - 3.3 * s : Math.max(...gr.map(it => y(it.x.adim))) + 3.3 * s;
+      for (const it of gr) grupOf.set(it, { yukari, uc });
+    }
+    for (const it of m.ol) {
+      const sec = it.o && (it.o === ops.secili || it.o === ops.vurgu), renk = sec ? R.vurgu : R.ink;
+      if (it.es) { esCiz(g, it.px, it, s, y, renk); it.ciz = { si, Y: y(34) }; konum.push(it); continue; }
+      let sx = it.susX;
+      for (const z of it.sus) {
+        if (z.ar != null) { g.fillStyle = renk; g.font = `${2.6 * s}px KomaNota`; g.fillText(arGlif(z.ar), sx, y(z.x.adim)); sx += 1.3 * s; }
+        const r = notaBasi(g, sx, z.x.adim, '16th', 0, s, y, renk, { olcek: 0.62, yukari: true });
+        g.lineWidth = Math.max(1, 0.12 * s); g.beginPath(); g.moveTo(r.sapX - 0.7 * s, r.sapUc + 1.6 * s); g.lineTo(r.sapX + 1.0 * s, r.sapUc + 0.5 * s); g.stroke();
+        sx += 1.9 * s;
+      }
+      if (it.ar != null) { g.fillStyle = renk; g.font = `${4 * s}px KomaNota`; g.fillText(arGlif(it.ar), it.px - 1.6 * s, y(it.x.adim)); }
+      const k = grupOf.get(it);
+      const r = notaBasi(g, it.px, it.x.adim, it.tip, it.nok, s, y, renk, k ? { yukari: k.yukari, sapUc: k.uc, kiris: true } : {});
+      it.ciz = { ...r, si, Y: y(it.x.adim) };
+      konum.push(it);
+      if (it.ilk && it.o.tr) { g.fillStyle = renk; g.font = `${3 * s}px KomaNota`; g.fillText(GLIF.tr, it.px, Math.min(y(42), y(it.x.adim) - 3 * s)); }
+      if (it.ilk && N.adlar) {
+        g.font = `${Math.max(9, 1.15 * s)}px Rubik, sans-serif`; g.fillStyle = sec ? R.vurgu : R.soluk;
+        const metin = it.p.ad, w = g.measureText(metin).width, xm = it.px + KAFA * s / 2 - w / 2;
+        const sira = xm > adSag[0] + 3 ? 0 : xm > adSag[1] + 3 ? 1 : -1;
+        if (sira >= 0) { g.fillText(metin, xm, alt + (5.3 + sira * 1.5) * s); adSag[sira] = xm + w; }
+      }
+    }
+    for (const gr of gruplar) {
+      const { yukari, uc } = grupOf.get(gr[0]), kal = 0.5 * s, yon = yukari ? 1 : -1, xs = gr.map(it => it.ciz.sapX);
+      g.fillStyle = R.ink;
+      const kiris = (x0, x1, kat) => { const Yb = uc + yon * kat * 0.75 * s; g.fillRect(x0 - 0.06 * s, yukari ? Yb : Yb - kal, x1 - x0 + 0.12 * s, kal); };
+      kiris(xs[0], xs[xs.length - 1], 0);
+      for (let i = 0; i < gr.length; i++) {
+        if (gr[i].d !== 1) continue;
+        if (gr[i + 1] && gr[i + 1].d === 1) kiris(xs[i], xs[i + 1], 1);
+        else if (!(gr[i - 1] && gr[i - 1].d === 1)) { if (i > 0) kiris(xs[i] - 1.1 * s, xs[i], 1); else kiris(xs[i], xs[i] + 1.1 * s, 1); }
+      }
+    }
+  }
+  return konum;
+}
+function bagCiz(g, a, b, s, R, sagKenar, solKenar) {
+  const yukari = a ? a.ciz.yukari : b.ciz.yukari, yon = yukari ? 1 : -1;
+  const x0 = a ? a.px + KAFA * s * 0.8 : solKenar, x1 = b ? b.px + KAFA * s * 0.2 : sagKenar, Y = (a || b).ciz.Y + yon * 0.8 * s;
+  g.strokeStyle = R.ink; g.fillStyle = R.ink; g.lineWidth = Math.max(1, 0.14 * s);
+  const h = Math.min(1.6 * s, 0.25 * (x1 - x0) + 0.3 * s) * yon;
+  g.beginPath(); g.moveTo(x0, Y); g.quadraticCurveTo((x0 + x1) / 2, Y + h, x1, Y); g.quadraticCurveTo((x0 + x1) / 2, Y + h * 0.75, x0, Y); g.fill(); g.stroke();
+}
+function baglar(tum, s, R, gFor, sistemler) {
+  const nt = tum.filter(it => !it.es);
+  for (let i = 0; i < nt.length; i++) {
+    const a = nt[i]; if (!a.tieBas) continue;
+    const b = nt[i + 1]; if (!b || !b.tieSon) continue;
+    if (a.ciz.si === b.ciz.si) bagCiz(gFor(a.ciz.si), a, b, s, R);
+    else { bagCiz(gFor(a.ciz.si), a, null, s, R, sistemler[a.ciz.si].sag); bagCiz(gFor(b.ciz.si), null, b, s, R, 0, sistemler[b.ciz.si].bas - 0.5 * s); }
+  }
+}
+// bir kaba, her sistem için bir tuval olacak şekilde çizer
+function porteCiz(kap, N, s, ops) {
+  const dpr = devicePixelRatio || 1, W = kap.clientWidth - 16;
+  const sis = dizgi(N, W, s), R = ops.R, H = SIS_BOY * s, tuval = [], tum = [];
+  kap.textContent = '';
+  sis.forEach((sy, si) => {
+    const c = document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px';
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tum.push(...sistemCiz(g, N, sy, si, 0, s, R, { ...ops, tempo: N.bpm, sonSistem: si === sis.length - 1 }));
+    c.dataset.si = si; kap.appendChild(c); tuval.push(g);
+  });
+  baglar(tum, s, R, si => tuval[si], sis);
+  return { sis, s, tum };
+}
+const enYakinOge = (D, si, X) => { let en = null; for (const it of D.tum) if (it.ciz.si === si && it.o && (!en || Math.abs(it.px - X) < Math.abs(en.px - X))) en = it; return en; };
+
+// ---------- ekrandaki partisyon (Nota görünümü) ----------
+const partisyon = $('partisyon');
+let pDizgi = null, pVurgu = null;
+function renkler() { const acc = css('--acc'); return { ink: css('--ink'), cizgi: css('--soft'), soluk: css('--soft'), vurgu: acc, secZemin: css('--sec') }; }
+function partisyonCiz() {
+  if (gorunum !== 'nota' || !NN || partisyon.clientWidth < 120) return;
+  const s = Math.max(6.5, Math.min(9, (partisyon.clientWidth - 16) / 46));
+  pDizgi = porteCiz(partisyon, NN, s, { R: renkler(), vurgu: pVurgu });
+}
+const sesliOnce = (E, o) => { const i = E.olay.indexOf(o); for (let j = i; j >= 0; j--) if (E.olay[j].t0 != null) return E.olay[j].t0; return null; };
+partisyon.addEventListener('click', ev => {
+  const c = ev.target.closest('canvas'); if (!c || !pDizgi || !kar) return;
+  const r = c.getBoundingClientRect(), en = enYakinOge(pDizgi, +c.dataset.si, ev.clientX - r.left);
+  const t = en && sesliOnce(NN, en.o); if (t != null) git(t, true);
+});
+function partisyonVurgula(t) {
+  if (gorunum !== 'nota' || !NN || t == null) return;
+  const o = NN.olay.find(o => !o.es && o.t0 != null && t >= o.t0 && t < o.t1) || null;
+  if (o === pVurgu) return;
+  pVurgu = o; partisyonCiz();
+  if (o && !ses.paused) { const it = pDizgi && pDizgi.tum.find(it => it.o === o); const c = it && partisyon.children[it.ciz.si]; if (c) { const a = c.offsetTop - partisyon.scrollTop; if (a < 0 || a + c.offsetHeight > partisyon.clientHeight) partisyon.scrollTop = c.offsetTop - 8; } }
+}
+const eserAnahtar = () => 'koma.eser.' + (hamDosya ? hamDosya.name : '');
+function notaYenile() {
+  OTO = notlar.length ? otoEser() : null;
+  if (hamDosya && hamDosya.name !== duzAnahtar) { duzAnahtar = hamDosya.name; duzenli = null; try { const j = JSON.parse(localStorage.getItem(eserAnahtar())); if (j && Array.isArray(j.olay)) duzenli = j; } catch (e) {} }
+  const E = duzenli || OTO;
+  NN = E ? yerlestir(E) : null; pVurgu = null;
+  $('duzDurum').hidden = !duzenli;
+  if (NN) mxBilgi();
+  partisyonCiz(); izCiz(ses.currentTime || null);
+}
+
+// ---------- PDF (A4, sayfa görüntüleri) ----------
+async function pdfYap() {
+  if (!NN) return null;
+  await document.fonts?.load('40px KomaNota', '').catch(() => {});
+  const PW = 1240, PH = 1754, M = 105, s = 11, W = PW - 2 * M, R = { ink: '#111', cizgi: '#333', soluk: '#555', vurgu: '#111', secZemin: 'transparent' };
+  const sis = dizgi(NN, W, s), H = SIS_BOY * s, sayfalar = [], tum = [], gs = [];
+  let c = null, g = null, Y = 0;
+  const yeniSayfa = ilk => {
+    c = document.createElement('canvas'); c.width = PW; c.height = PH; g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.textBaseline = 'alphabetic';
+    Y = M;
+    if (ilk) {
+      g.fillStyle = '#111'; g.font = '600 40px Rubik, sans-serif'; const t = NN.ad; g.fillText(t, (PW - g.measureText(t).width) / 2, Y + 20);
+      g.font = '22px Rubik, sans-serif'; g.fillStyle = '#444'; const alt = [NN.olculu ? NN.U.ad.split(' · ')[0] : null, makam.ad, ahenk.ad + ' ahenk', 'AEU'].filter(Boolean).join(' · ');
+      g.fillText(alt, (PW - g.measureText(alt).width) / 2, Y + 58);
+      Y += 85;
+    }
+    sayfalar.push(c);
+  };
+  yeniSayfa(true);
+  sis.forEach((sy, si) => {
+    if (Y + H > PH - M) yeniSayfa(false);
+    g.save(); g.translate(M, Y);
+    tum.push(...sistemCiz(g, NN, sy, si, 0, s, R, { tempo: NN.bpm, sonSistem: si === sis.length - 1 }));
+    g.restore(); gs[si] = { g, Y }; Y += H;
+  });
+  baglar(tum, s, R, si => { const z = gs[si]; z.g.setTransform(1, 0, 0, 1, M, z.Y); return z.g; }, sis);
+  sayfalar.forEach((c, i) => { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#666'; g.font = '18px Rubik, sans-serif'; const t = `${i + 1} / ${sayfalar.length} · Koma Ölçer`; g.fillText(t, PW - M - g.measureText(t).width, PH - 50); });
+  const enc = new TextEncoder(), parca = [], xref = []; let ofs = 0;
+  const ekle = b => { if (typeof b === 'string') b = enc.encode(b); parca.push(b); ofs += b.length; };
+  const nesne = (id, ...icerik) => { xref[id] = ofs; ekle(`${id} 0 obj\n`); icerik.forEach(ekle); ekle('\nendobj\n'); };
+  ekle(new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52, 10, 37, 226, 227, 207, 211, 10]));
+  const n = sayfalar.length;
+  nesne(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  nesne(2, `<< /Type /Pages /Count ${n} /Kids [${sayfalar.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] >>`);
+  for (let i = 0; i < n; i++) {
+    const blob = await new Promise(r => sayfalar[i].toBlob(r, 'image/jpeg', 0.92));
+    const jpg = new Uint8Array(await blob.arrayBuffer()), p = 3 + 3 * i, ic = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    nesne(p, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`);
+    nesne(p + 1, `<< /Length ${ic.length} >>\nstream\n${ic}\nendstream`);
+    nesne(p + 2, `<< /Type /XObject /Subtype /Image /Width ${PW} /Height ${PH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`, jpg, '\nendstream');
+  }
+  const xb = ofs, top = 3 + 3 * n;
+  ekle(`xref\n0 ${top}\n0000000000 65535 f \n` + xref.slice(1, top).map(o => `${String(o).padStart(10, '0')} 00000 n \n`).join(''));
+  ekle(`trailer\n<< /Size ${top} /Root 1 0 R >>\nstartxref\n${xb}\n%%EOF\n`);
+  return { blob: new Blob(parca, { type: 'application/pdf' }), sayfa: n };
+}
+async function pdfKaydet(btn) {
+  if (!NN) return;
+  if (!indirici) return durum('PDF indirme burada kullanılamıyor.');
+  const eski = btn.textContent; btn.disabled = true; btn.textContent = 'Hazırlanıyor…';
+  try {
+    const r = await pdfYap(); if (!r) return;
+    await indirici.save({ filename: dosyaAdi(NN.ad) + '.pdf', data: r.blob });
+    mxBilgi(`PDF ${r.sayfa} sayfa.`);
+  } catch (e) { const k = e && e.code; if (k === 'declined') {} else if (k === 'rate_limited') durum('Bir indirme penceresi zaten açık.'); else if (k === 'host_unavailable') durum('Bu uygulama dosya kaydedemiyor; sayfayı tarayıcıda açıp tekrar dene.'); else durum('PDF kaydedilemedi' + (k ? ` (${k})` : '') + '.'); }
+  finally { btn.disabled = false; btn.textContent = eski; }
+}
+
+// ---------- Nota düzenleyici ----------
+const duz = $('duz'), duzSahne = $('duzSahne');
+let D = null, dDizgi = null, duzOnceOdak = null;
+const eserKopya = E => ({ ad: E.ad, bpm: E.bpm, usul: E.usul || 'serbest', kay: E.kay || 0, adlar: E.adlar !== false, olay: E.olay.map(o => ({ es: !!o.es, k: o.k, u: o.u, tr: !!o.tr, sus: o.sus ? [...o.sus] : [], t0: o.t0, t1: o.t1 })) });
+$('dUsul').innerHTML = USULLER.map(u => `<option value="${u.id}">${u.ad}</option>`).join('');
+const perdeListe = TUM.filter(p => p.k >= -22 && p.k <= 150);
+$('dPerde').innerHTML = perdeListe.map(p => `<option value="${p.k}">${p.ad} · ${yaziliAd(p)}</option>`).join('');
+$('dSure').innerHTML = [[1, '', 'Onaltılık'], [2, '', 'Sekizlik'], [4, '', 'Dörtlük'], [8, '', 'İkilik'], [16, '', 'Birlik']].map(([u, gl, ad]) => `<button data-u="${u}" aria-label="${ad}" title="${ad} (${Math.log2(u) + 1})"><span class="glif">${gl}</span></button>`).join('');
+function duzAc() {
+  const E = duzenli || OTO; if (!E) return;
+  D = { eser: eserKopya(E), sec: Math.max(0, E.olay.findIndex(o => !o.es)), gecmis: [], ileri: [] };
+  duzOnceOdak = document.activeElement;
+  duz.hidden = false; document.body.style.overflow = 'hidden';
+  $('dAd').value = D.eser.ad; $('dUsul').value = D.eser.usul; $('dTempo').value = D.eser.bpm; $('dAdlar').checked = D.eser.adlar;
+  requestAnimationFrame(() => { duzCiz(); $('dKapat').focus(); });
+}
+function duzKapat() { duz.hidden = true; document.body.style.overflow = ''; D = null; if (duzOnceOdak) duzOnceOdak.focus(); }
+function duzKaydet() {
+  duzenli = D.eser;
+  try { localStorage.setItem(eserAnahtar(), JSON.stringify(D.eser)); } catch (e) {}
+  NN = yerlestir(duzenli); $('duzDurum').hidden = false; mxBilgi(); partisyonCiz();
+}
+function islem(f) {
+  D.gecmis.push(JSON.stringify(D.eser)); if (D.gecmis.length > 200) D.gecmis.shift(); D.ileri = [];
+  f(D.eser.olay[D.sec]); duzKaydet(); duzCiz();
+}
+function geriAl() { if (!D || !D.gecmis.length) return; D.ileri.push(JSON.stringify(D.eser)); D.eser = JSON.parse(D.gecmis.pop()); D.sec = Math.min(D.sec, D.eser.olay.length - 1); duzKaydet(); duzAyarYaz(); duzCiz(); }
+function yinele() { if (!D || !D.ileri.length) return; D.gecmis.push(JSON.stringify(D.eser)); D.eser = JSON.parse(D.ileri.pop()); D.sec = Math.min(D.sec, D.eser.olay.length - 1); duzKaydet(); duzAyarYaz(); duzCiz(); }
+function duzAyarYaz() { $('dAd').value = D.eser.ad; $('dUsul').value = D.eser.usul; $('dTempo').value = D.eser.bpm; $('dAdlar').checked = D.eser.adlar; }
+function duzCiz() {
+  if (!D) return;
+  const N = yerlestir(D.eser), o = D.eser.olay[D.sec];
+  const s = Math.max(7, Math.min(10, (duzSahne.clientWidth - 16) / 40));
+  const sc = duzSahne.scrollTop;
+  dDizgi = porteCiz(duzSahne, N, s, { R: renkler(), secili: o });
+  duzSahne.scrollTop = sc;
+  const it = o && dDizgi.tum.find(it => it.o === o), c = it && duzSahne.children[it.ciz.si];
+  if (c) { const a = c.offsetTop - duzSahne.scrollTop; if (a < 0 || a + c.offsetHeight > duzSahne.clientHeight) duzSahne.scrollTop = c.offsetTop - 12; }
+  // seçili notanın bilgisi ve düğme durumları
+  const U = N.U;
+  $('dKay').textContent = N.olculu ? (D.eser.kay ? `${D.eser.kay} onaltılık` : 'yok') : '—';
+  $('dKayEksi').disabled = $('dKayArti').disabled = !N.olculu;
+  $('dGeri').disabled = !D.gecmis.length; $('dIleri').disabled = !D.ileri.length;
+  const bos = !o;
+  for (const b of duz.querySelectorAll('.duzAlt button')) if (b.id !== 'dEkle') b.disabled = bos;
+  if (bos) { $('dBilgi').textContent = 'Nota yok. "Nota ekle" ile başla.'; return; }
+  const p = o.es ? null : perdeK(o.k), deger = DEGER_AD[o.u] || `${o.u} onaltılık (bağlı)`;
+  $('dBilgi').textContent = `${D.sec + 1}/${D.eser.olay.length} · ${o.es ? 'Es' : `${p.ad} (${yaziliAd(p)})`} · ${deger}${o.tr ? ' · titreme' : ''}${o.sus && o.sus.length ? ` · ${o.sus.length} çarpma` : ''}`;
+  const taban = [3, 6, 12].includes(o.u) ? o.u / 1.5 : o.u;
+  for (const b of $('dSure').children) b.setAttribute('aria-pressed', +b.dataset.u === taban);
+  $('dNokta').setAttribute('aria-pressed', [3, 6, 12].includes(o.u)); $('dNokta').disabled = !([2, 4, 8, 3, 6, 12].includes(o.u));
+  $('dEs').setAttribute('aria-pressed', !!o.es); $('dTr').setAttribute('aria-pressed', !!o.tr); $('dTr').disabled = !!o.es;
+  for (const id of ['dYukari', 'dAsagi', 'dPerde']) $(id).disabled = !!o.es;
+  if (!o.es) $('dPerde').value = String(perdeListe.reduce((b, q) => Math.abs(q.k - o.k) < Math.abs(b.k - o.k) ? q : b).k);
+  $('dCal').disabled = sesliOnce(D.eser, o) == null || !kar;
+}
+const izgara = () => makam.dizi ? diziIzgara(makam.dizi) : [...new Set(TUM.map(p => p.k))].sort((a, b) => a - b);
+function perdeAdim(yon) {
+  islem(o => {
+    if (!o || o.es) return;
+    const g = izgara(), sonraki = yon > 0 ? g.find(k => k > o.k + 0.5) : [...g].reverse().find(k => k < o.k - 0.5);
+    if (sonraki != null) o.k = perdeK(sonraki).k;
+  });
+}
+duzSahne.addEventListener('click', ev => {
+  const c = ev.target.closest('canvas'); if (!c || !dDizgi || !D) return;
+  const r = c.getBoundingClientRect(), en = enYakinOge(dDizgi, +c.dataset.si, ev.clientX - r.left);
+  if (en) { D.sec = D.eser.olay.indexOf(en.o); duzCiz(); }
+});
+$('dSure').onclick = e => { const b = e.target.closest('button'); if (b) islem(o => { if (o) o.u = +b.dataset.u; }); };
+$('dNokta').onclick = () => islem(o => { if (!o) return; if ([3, 6, 12].includes(o.u)) o.u /= 1.5; else if ([2, 4, 8].includes(o.u)) o.u *= 1.5; });
+$('dKisalt').onclick = () => islem(o => { if (o && o.u > 1) o.u -= 1; });
+$('dUzat').onclick = () => islem(o => { if (o) o.u += 1; });
+$('dYukari').onclick = () => perdeAdim(1);
+$('dAsagi').onclick = () => perdeAdim(-1);
+$('dPerde').onchange = () => islem(o => { if (o && !o.es) o.k = +$('dPerde').value; });
+$('dEkle').onclick = () => islem(o => {
+  const E = D.eser, onceki = E.olay.slice(0, D.sec + 1).reverse().find(x => !x.es), k = onceki ? onceki.k : 62;
+  E.olay.splice(E.olay.length ? D.sec + 1 : 0, 0, { es: false, k, u: o ? (o.u <= 4 ? o.u : 4) : 2, tr: false, sus: [] });
+  D.sec = E.olay.length === 1 ? 0 : D.sec + 1;
+});
+$('dEs').onclick = () => islem(o => { if (!o) return; if (o.es) { const onceki = D.eser.olay.slice(0, D.sec).reverse().find(x => !x.es); o.es = false; o.k = o.k ?? (onceki ? onceki.k : 62); } else o.es = true; });
+$('dTr').onclick = () => islem(o => { if (o && !o.es) o.tr = !o.tr; });
+$('dSil').onclick = () => islem(() => { D.eser.olay.splice(D.sec, 1); D.sec = Math.max(0, Math.min(D.sec, D.eser.olay.length - 1)); });
+$('dOnceki').onclick = () => { if (D && D.sec > 0) { D.sec--; duzCiz(); } };
+$('dSonraki').onclick = () => { if (D && D.sec < D.eser.olay.length - 1) { D.sec++; duzCiz(); } };
+$('dCal').onclick = () => { const t = D && sesliOnce(D.eser, D.eser.olay[D.sec]); if (t != null) { if (!ses.paused && Math.abs(ses.currentTime - t) < 0.05) ses.pause(); else git(t, true); } };
+$('dGeri').onclick = geriAl; $('dIleri').onclick = yinele;
+$('dKapat').onclick = duzKapat;
+$('dAyarAc').onclick = () => { const a = duz.classList.toggle('ayarli'); $('dAyarAc').setAttribute('aria-expanded', a); };
+$('dPdf').onclick = () => pdfKaydet($('dPdf'));
+$('dAd').onchange = () => islem(() => { D.eser.ad = $('dAd').value.trim() || D.eser.ad; });
+$('dUsul').onchange = () => islem(() => { D.eser.usul = $('dUsul').value; D.eser.kay = 0; });
+$('dTempo').onchange = () => { const v = Math.round(+$('dTempo').value); if (v >= 20 && v <= 240) islem(() => { D.eser.bpm = v; }); else $('dTempo').value = D.eser.bpm; };
+$('dAdlar').onchange = () => islem(() => { D.eser.adlar = $('dAdlar').checked; });
+$('dKayEksi').onclick = () => islem(() => { const L = usulBul(D.eser.usul).L; D.eser.kay = (D.eser.kay + L - 1) % L; });
+$('dKayArti').onclick = () => islem(() => { const L = usulBul(D.eser.usul).L; D.eser.kay = (D.eser.kay + 1) % L; });
+$('dSifirla').onclick = () => { if (!OTO) return; islem(() => { const e = eserKopya(OTO); e.usul = D.eser.usul; e.kay = 0; e.ad = D.eser.ad; D.eser = e; D.sec = Math.max(0, e.olay.findIndex(o => !o.es)); }); };
+$('duzAc').onclick = duzAc; $('duzAc2').onclick = duzAc;
+$('duzBirak').onclick = () => { try { localStorage.removeItem(eserAnahtar()); } catch (e) {} duzenli = null; NN = OTO ? yerlestir(OTO) : null; $('duzDurum').hidden = true; if (NN) mxBilgi(); partisyonCiz(); };
+duz.addEventListener('keydown', e => {
+  if (!D) return;
+  if (e.key === 'Escape') { e.preventDefault(); return duzKapat(); }
+  if (e.key === 'Tab') { // odak düzenleyicinin içinde kalır
+    const f = [...duz.querySelectorAll('button:not([disabled]),select,input')]; const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    return;
+  }
+  const yaz = /^(INPUT|SELECT)$/.test(document.activeElement?.tagName);
+  if (yaz) return;
+  const k = e.key, ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && (k === 'z' || k === 'Z')) { e.preventDefault(); return e.shiftKey ? yinele() : geriAl(); }
+  if (ctrl && (k === 'y' || k === 'Y')) { e.preventDefault(); return yinele(); }
+  const eylem = { ArrowLeft: 'dOnceki', ArrowRight: 'dSonraki', ArrowUp: 'dYukari', ArrowDown: 'dAsagi', Delete: 'dSil', Backspace: 'dSil', '.': 'dNokta', r: 'dEs', n: 'dEkle', Insert: 'dEkle', t: 'dTr', '+': 'dUzat', '-': 'dKisalt' }[k];
+  if (eylem) { e.preventDefault(); $(eylem).click(); return; }
+  if (/^[1-5]$/.test(k)) { e.preventDefault(); $('dSure').children[+k - 1].click(); }
+});
+new ResizeObserver(() => { if (D) duzCiz(); }).observe(duzSahne);
+
+// en basit zip (sıkıştırmasız) — .mxl paketi
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipYap(dosyalar) {
+  const enc = new TextEncoder(), yerel = [], merkez = []; let ofs = 0;
+  for (const [ad, icerik] of dosyalar) {
+    const a = enc.encode(ad), d = typeof icerik === 'string' ? enc.encode(icerik) : icerik, c = crc32(d);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, a.length, true);
+    yerel.push(new Uint8Array(h.buffer), a, d);
+    const m = new DataView(new ArrayBuffer(46)); m.setUint32(0, 0x02014b50, true); m.setUint16(4, 20, true); m.setUint16(6, 20, true); m.setUint16(8, 0x0800, true); m.setUint32(16, c, true); m.setUint32(20, d.length, true); m.setUint32(24, d.length, true); m.setUint16(28, a.length, true); m.setUint32(42, ofs, true);
+    merkez.push(new Uint8Array(m.buffer), a);
+    ofs += 30 + a.length + d.length;
+  }
+  const mBoy = merkez.reduce((u, x) => u + x.length, 0), son = new DataView(new ArrayBuffer(22));
+  son.setUint32(0, 0x06054b50, true); son.setUint16(8, dosyalar.length, true); son.setUint16(10, dosyalar.length, true); son.setUint32(12, mBoy, true); son.setUint32(16, ofs, true);
+  return new Blob([...yerel, ...merkez, new Uint8Array(son.buffer)]);
+}
+const dosyaAdi = s => s.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Kayit';
+function mxBilgi(ek) { if (!NN) return; const n = NN.olay.filter(o => !o.es).length; $('mxBilgi').textContent = `${duzenli ? 'Düzenlediğin nota' : 'Kayıttan çıkarılan nota'}: ${n} nota${NN.olculu ? `, ${NN.olcular.length} ölçü (${NN.U.ad})` : ', usulsüz'}, dakikada ${NN.bpm} vuruş. Süreler en yakın nota değerine (en kısa onaltılık) yuvarlanır; usulü, süreleri ve perdeleri düzenleyicide değiştirebilirsin. ${ek || ''}`; }
+let indirici = null;
+$('mxIndir').onclick = async () => {
+  const r = musicxmlUret(); if (!r || !indirici) return;
+  const ad = dosyaAdi(r.ad);
+  const zip = zipYap([['mimetype', 'application/vnd.recordare.musicxml'], ['META-INF/container.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<container><rootfiles><rootfile full-path="${xe(ad)}.musicxml" media-type="application/vnd.recordare.musicxml+xml"/></rootfiles></container>\n`], [ad + '.musicxml', r.xml]]);
+  try { await indirici.save({ filename: ad + (bagimsiz ? '.mxl' : '.zip'), data: zip }); mxBilgi(bagimsiz ? '.mxl dosyasını MuseScore, Mus2 ya da başka bir nota programında doğrudan açabilirsin.' : 'Zip\'i açınca çıkan .musicxml dosyasını MuseScore, Mus2 ya da başka bir nota programında aç (ya da zip\'in uzantısını .mxl yapıp doğrudan aç).'); }
+  catch (e) { const k = e && e.code; if (k === 'declined') return; if (k === 'rate_limited') return durum('Bir indirme penceresi zaten açık.'); if (k === 'host_unavailable') { $('mxIndir').hidden = true; return durum('Bu uygulama dosya kaydedemiyor; sayfayı tarayıcıda aç ya da "MusicXML\'i kopyala"yı kullan.'); } $('mxIndir').hidden = true; durum('İndirme burada kullanılamıyor; "MusicXML\'i kopyala"yı kullanabilirsin.'); }
+};
+$('mxKopyala').onclick = async () => {
+  const r = musicxmlUret(); if (!r) return;
+  try { await navigator.clipboard.writeText(r.xml); $('mxKopyala').textContent = 'Kopyalandı'; setTimeout(() => $('mxKopyala').textContent = 'MusicXML\'i kopyala', 1800); mxBilgi('Metni bir dosyaya yapıştırıp uzantısını .musicxml yap.'); }
+  catch (e) { durum('Kopyalanamadı.'); }
+};
+$('pdfIndir').onclick = () => pdfKaydet($('pdfIndir'));
+// Claude içinde indirme izni üzerinden; bağımsız sitede (ör. GitHub Pages) tarayıcının kendi indirmesiyle
+const bagimsiz = !(window.claude && window.claude.use);
+const tarayiciIndir = { save: async ({ filename, data }) => {
+  const blob = data instanceof Blob ? data : new Blob([data]), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return { status: 'saved' };
+} };
+if (bagimsiz) $('mxIndir').textContent = 'MusicXML indir (.mxl)';
+(async () => { try { indirici = bagimsiz ? tarayiciIndir : await window.claude.use('downloads'); } catch (e) { indirici = null; } $('mxIndir').hidden = $('pdfIndir').hidden = !indirici; $('dPdf').hidden = !indirici; })();
+window.kokDurum = () => ({ ayrinti, rastHz, makam: makam.id, notlar, gor, NN, D }); window.musicxmlUret = musicxmlUret; window.zipYap = zipYap; window.pdfYap = pdfYap; window.notaYenile = notaYenile;
+
+// ---------- neyinle birlikte çal: perde kaydırma (hız değişmeden) ----------
+let stMod = null, tpUrl = null, tpAcik = false, tpOkt = null;
+$('tpNey').innerHTML = AHENKLER.map(a => `<option value="${a.id}">${a.ad} (Rast ${tr(a.rast, 0)} Hz)</option>`).join('');
+$('tpNey').value = oku('koma.tpNey') || 'kiz';
+$('tpInce').value = oku('koma.tpInce') || '0';
+function tpHesap() {
+  const ney = AHENKLER.find(a => a.id === $('tpNey').value), hedef = ney.rast * Math.pow(2, (+$('tpInce').value || 0) / 1200);
+  const tam = 1200 * Math.log2(hedef / rastHz), yakin = tam - 1200 * Math.round(tam / 1200);
+  if (tpOkt == null) tpOkt = 0;
+  for (const b of $('tpOktav').children) b.setAttribute('aria-pressed', +b.dataset.v === tpOkt);
+  const cent = yakin + 1200 * tpOkt;
+  $('tpOzet').innerHTML = `Kaydın Rast'ı ${tr(rastHz, 1)} Hz → neyinin Rast'ı ${tr(hedef, 1)} Hz: kayıt <b>${isaretli(cent, 0)} cent</b> (${isaretli(cent / KOMA_CENT, 1)} koma) ${cent >= 0 ? 'tizleşir' : 'pesleşir'}.`;
+  return cent;
+}
+function tpSifirla() { tpAcik = false; if (tpUrl) { URL.revokeObjectURL(tpUrl); tpUrl = null; } $('tpAc').textContent = 'Transpoze et'; $('tpDurum').textContent = ''; tpHesap(); }
+$('tpNey').onchange = () => { sakla('koma.tpNey', $('tpNey').value); tpYenile(); };
+$('tpInce').onchange = () => { sakla('koma.tpInce', $('tpInce').value); tpYenile(); };
+$('tpOktav').onclick = e => { const b = e.target.closest('button'); if (!b) return; tpOkt = +b.dataset.v; tpYenile(); };
+function tpYenile() { tpHesap(); if (tpAcik) tpUygula(); }
+async function stYukle() {
+  if (stMod) return stMod;
+  if (window.SoundTouchLib) return (stMod = window.SoundTouchLib);
+  $('tpDurum').textContent = 'Perde kaydırıcı yükleniyor…';
+  return (stMod = await import('https://cdn.jsdelivr.net/npm/@soundtouchjs/core@2.1.1/+esm'));
+}
+async function kaydir(x, sr, cent) {
+  const { SoundTouch } = await stYukle();
+  const st = new SoundTouch({ sampleRate: sr }); st.pitch = Math.pow(2, cent / 1200); st.tempo = 1;
+  const N = 4096, gir = new Float32Array(N * 2), cik = new Float32Array(N * 2), out = new Float32Array(x.length);
+  let o = 0;
+  const cek = () => { for (;;) { const n = st.outputBuffer.frameCount; if (!n) break; const m = Math.min(n, N); st.outputBuffer.extract(cik, 0, m); st.outputBuffer.receive(m); for (let i = 0; i < m && o < out.length; i++) out[o++] = cik[2 * i]; } };
+  for (let p = 0; p < x.length; p += N) {
+    const m = Math.min(N, x.length - p); for (let i = 0; i < m; i++) gir[2 * i] = gir[2 * i + 1] = x[p + i];
+    st.inputBuffer.putSamples(gir, 0, m); st.process(); cek();
+    if ((p / N) % 40 === 0) { $('tpDurum').textContent = `Hazırlanıyor… %${Math.round(p / x.length * 100)}`; await new Promise(z => setTimeout(z, 0)); }
+  }
+  gir.fill(0); for (let k = 0; k < 8 && o < out.length; k++) { st.inputBuffer.putSamples(gir, 0, N); st.process(); cek(); }
+  return out;
+}
+function kaynakDegistir(url) {
+  const t = ses.currentTime, caliyor = !ses.paused;
+  ses.src = url; ses.playbackRate = +$('hiz').value;
+  const devam = () => { ses.removeEventListener('loadedmetadata', devam); try { ses.currentTime = t; } catch (e) {} if (caliyor) oynat(); };
+  ses.addEventListener('loadedmetadata', devam);
+}
+let tpIs = 0;
+async function tpUygula() {
+  if (!calSes) return;
+  const is = ++tpIs, cent = tpHesap();
+  try {
+    const y = await kaydir(calSes.x, calSes.sr, cent);
+    if (is !== tpIs) return;
+    if (tpUrl) URL.revokeObjectURL(tpUrl);
+    tpUrl = URL.createObjectURL(wav(y, calSes.sr));
+    kaynakDegistir(tpUrl);
+    tpAcik = true; $('tpAc').textContent = 'Orijinale dön';
+    $('tpDurum').textContent = `Çalınan ses ${isaretli(cent, 0)} cent kaydırıldı. Grafik ve perde adları orijinal kayda göre.`;
+  } catch (e) { $('tpDurum').textContent = 'Perde kaydırıcı yüklenemedi.'; }
+}
+$('tpAc').onclick = () => {
+  if (tpAcik) { tpIs++; tpAcik = false; kaynakDegistir(sesUrl); if (tpUrl) { URL.revokeObjectURL(tpUrl); tpUrl = null; } $('tpAc').textContent = 'Transpoze et'; $('tpDurum').textContent = 'Orijinal ses çalıyor.'; return; }
+  tpUygula();
+};
+
+// ---------- oynatma ----------
+const ses = $('ses');
+ses.preservesPitch = true; ses.mozPreservesPitch = true; ses.webkitPreservesPitch = true;
+const IKON_CAL = '<path d="M7 4.5v15l13-7.5z"/>', IKON_DUR = '<path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/>';
+let surukle = false, sonSatir = -1;
+function git(t, cal) {
+  t = Math.max(0, Math.min(sonSure, t));
+  ses.currentTime = t; guncelle(t);
+  if (cal && ses.paused) oynat();
+}
+function oynat() { ses.play().then(() => dongu()).catch(() => durum('Çalınamadı.')); }
+$('oynat').onclick = () => ses.paused ? oynat() : ses.pause();
+$('geri').onclick = () => git(ses.currentTime - 5, false);
+$('ileri').onclick = () => git(ses.currentTime + 5, false);
+$('hiz').onchange = () => { ses.playbackRate = +$('hiz').value; };
+$('konum').addEventListener('input', () => { surukle = true; git(+$('konum').value, false); });
+$('konum').addEventListener('change', () => { surukle = false; });
+ses.onplay = () => { $('oynatIkon').innerHTML = IKON_DUR; $('oynat').setAttribute('aria-label', 'Duraklat'); };
+ses.onpause = ses.onended = () => { $('oynatIkon').innerHTML = IKON_CAL; $('oynat').setAttribute('aria-label', 'Çal'); guncelle(ses.currentTime); };
+function guncelle(t) {
+  $('gecen').textContent = sure(t);
+  if (!surukle) $('konum').value = t;
+  const VW = alan.clientWidth, X = t * pxs;
+  if (!ses.paused && (X < alan.scrollLeft + VW * 0.1 || X > alan.scrollLeft + VW * 0.85)) alan.scrollLeft = X - VW * 0.3;
+  izCiz(t); partisyonVurgula(t);
+  const i = notlar.findIndex(q => t >= q.t0 && t <= q.t1);
+  if (i >= 0) {
+    const q = notlar[i], v = gor(q);
+    const anSus = (q.suslemeler || []).find(z => t >= z.t0 && t <= z.t1);
+    const ek = [anSus ? `süsleme: ${susAdi(anSus)}` : '', q.titreme ? (prof && q.titreme.merkez ? `${q.titreme.merkez.perde.ad} titreşimi` : `titreme ↔ ${(prof ? q.titreme.perdeD : q.titreme.perde).ad}`) : '', q.vib ? `vibrato ${tr(q.vib.hz, 1)} Hz ±${tr(q.vib.genlik, 1)}` : '', prof && q.kendi != null ? `kendi perdesinden ${isaretli(q.kendi)}` : '', q.supheli ? 'şüpheli' : ''].filter(Boolean).join(' · ');
+    okumaYaz(gorK(q), kToHz(q.k, rastHz), v.perde, ek); cetvelCiz();
+    $('anlik').textContent = `${v.perde.ad} ${isaretli(v.sapma)}`;
+  }
+  if (i !== sonSatir) {
+    document.querySelector('tr.simdi')?.classList.remove('simdi');
+    const tr_ = document.querySelector(`#liste tr[data-i="${i}"]`); tr_?.classList.add('simdi');
+    sonSatir = i;
+  }
+}
+function dongu() { if (ses.paused) return; guncelle(ses.currentTime); requestAnimationFrame(dongu); }
+document.addEventListener('keydown', e => {
+  if (!kar || e.target.closest('input,select,textarea')) return;
+  if (e.code === 'Space') { e.preventDefault(); ses.paused ? oynat() : ses.pause(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); git(ses.currentTime - 5, false); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); git(ses.currentTime + 5, false); }
+});
+
+let pGen = 0;
+const ro = new ResizeObserver(() => { cetvelCiz(); izCiz(ses.currentTime || 0); if (partisyon.clientWidth !== pGen) { pGen = partisyon.clientWidth; partisyonCiz(); } });
+ro.observe(document.body);
+gorunumAyarla(gorunum);
+cetvelCiz(); izCiz(null);
+}
+</script>
+</body>
+</html>
