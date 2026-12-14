@@ -183,6 +183,20 @@ input[type=file]{display:none}
 .imlecBilgi .zaman{font-variant-numeric:tabular-nums;color:var(--soft);min-width:58px}
 .imlecBilgi .iyi{color:var(--acc)}.imlecBilgi .kotu{color:var(--off)}
 @media (hover:hover) and (pointer:fine){.imlecBilgi{display:flex}.kart.g-nota .imlecBilgi{display:none}}
+.geri h2{margin:0 0 6px}
+.geriForm{display:flex;flex-direction:column;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);margin:10px 0 18px}
+.gbAlan{display:flex;flex-direction:column;gap:6px;font-size:15px}
+.gbAlan input,.gbAlan textarea{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:10px}
+.gbAlan input{min-height:44px;box-sizing:border-box}
+.gbAlt{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.panoBas{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.panoBas h3{margin:0}
+.pano{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:8px}
+.pano li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pano a{font-weight:500;color:var(--ink)}
+.pano .rozet{font-size:13px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);white-space:nowrap}
+.pano .rozet.acik{border-color:var(--acc);color:var(--acc)}
+.pano .tarih{font-size:13px;color:var(--soft);margin-left:auto}
 .aktarBas{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .aktarBas h3{margin:0}
 button.ince{min-height:36px;padding:0 10px;font-size:14px}
@@ -274,6 +288,19 @@ summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:
 .ayar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
 .ayar input{width:7.5em;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 10px}
 </style>
+<section class="band geri" id="geri" style="padding-top:0">
+  <h2>Geri bildirim</h2>
+  <p class="muted">Bir hata, öneri ya da soru mu var? Aşağıya yaz; "GitHub'da gönder"e basınca GitHub'da hazır doldurulmuş bir sayfa açılır, orada bir kez daha gönderirsin (GitHub hesabı gerekir). Gelen bildirimler aşağıdaki panoda görünür.</p>
+  <div class="geriForm">
+    <span class="seg" id="gbTur" role="group" aria-label="Tür"><button data-t="Hata" aria-pressed="true">Hata</button><button data-t="Öneri" aria-pressed="false">Öneri</button><button data-t="Soru" aria-pressed="false">Soru</button></span>
+    <label class="gbAlan">Kısaca konu <input id="gbBaslik" maxlength="120" placeholder="ör. Hicaz'da Nîm Hicaz yanlış adlandırılıyor"></label>
+    <label class="gbAlan">Ayrıntı <textarea id="gbMetin" rows="4" placeholder="Ne yaptın, ne bekliyordun, ne oldu? Hangi kayıt, makam, ayrıntı düzeyi?"></textarea></label>
+    <div class="gbAlt"><button class="ana" id="gbGonder">GitHub'da gönder</button><span class="muted" id="gbDurum"></span></div>
+  </div>
+  <div class="panoBas"><h3>Pano</h3><a id="panoHepsi" href="https://github.com/ahmetserdardamili/koma-olcer/issues?q=label%3Ageri-bildirim" target="_blank" rel="noopener">Tümünü GitHub'da gör</a></div>
+  <ul class="pano" id="pano"><li class="muted">Yükleniyor…</li></ul>
+</section>
+
 <section class="band" style="padding-top:0">
   <details>
     <summary>Ayarlar ve yöntem</summary>
@@ -686,6 +713,39 @@ alan.addEventListener('click', ev => {
   const r = alan.getBoundingClientRect(), t = (alan.scrollLeft + ev.clientX - r.left) / pxs;
   git(t, true);
 });
+// ---------- geri bildirim (GitHub Issues) ----------
+const DEPO = 'ahmetserdardamili/koma-olcer';
+let gbTur = 'Hata';
+$('gbTur').onclick = e => { const b = e.target.closest('button'); if (!b) return; gbTur = b.dataset.t; for (const x of $('gbTur').children) x.setAttribute('aria-pressed', x === b); };
+$('gbGonder').onclick = () => {
+  const baslik = $('gbBaslik').value.trim(), metin = $('gbMetin').value.trim();
+  if (!baslik && !metin) { $('gbDurum').textContent = 'Önce konuyu ya da ayrıntıyı yaz.'; $('gbBaslik').focus(); return; }
+  const cihaz = `${navigator.userAgent.slice(0, 160)} · makam: ${makam.ad} · ayrıntı: ${ayrinti}`;
+  const q = new URLSearchParams({ template: 'geri-bildirim.yml', labels: 'geri-bildirim', title: `[${gbTur}] ${baslik || metin.slice(0, 60)}`, aciklama: metin || baslik, cihaz });
+  window.open(`https://github.com/${DEPO}/issues/new?${q}`, '_blank', 'noopener');
+  $('gbDurum').textContent = 'GitHub sayfası açıldı; orada "Create" ile gönder.';
+};
+async function panoYukle() {
+  const ul = $('pano');
+  try {
+    const r = await fetch(`https://api.github.com/repos/${DEPO}/issues?labels=geri-bildirim&state=all&per_page=15`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error(r.status);
+    const liste = (await r.json()).filter(x => !x.pull_request);
+    ul.textContent = '';
+    if (!liste.length) { const li = document.createElement('li'); li.className = 'muted'; li.textContent = 'Henüz geri bildirim yok.'; ul.appendChild(li); return; }
+    for (const x of liste) {
+      const li = document.createElement('li'), a = document.createElement('a'), r1 = document.createElement('span'), t = document.createElement('span');
+      a.href = /^https:\/\/github\.com\//.test(x.html_url) ? x.html_url : `https://github.com/${DEPO}/issues`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x.title;
+      const incelendi = (x.labels || []).some(l => l.name === 'incelendi');
+      r1.className = 'rozet' + (x.state === 'open' ? ' acik' : ''); r1.textContent = x.state === 'closed' ? 'Çözüldü' : incelendi ? 'İnceleniyor' : 'Yeni';
+      t.className = 'tarih'; t.textContent = new Date(x.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+      li.append(r1, a, t); ul.appendChild(li);
+    }
+  } catch (e) {
+    ul.textContent = ''; const li = document.createElement('li'); li.className = 'muted'; li.textContent = 'Pano burada yüklenemedi; "Tümünü GitHub\'da gör" ile açabilirsin.'; ul.appendChild(li);
+  }
+}
+panoYukle();
 // ---------- imleç okuması (fareyle grafikte gezinirken o andaki ses) ----------
 let hoverT = null, hoverBekle = false;
 function ipAt(t) {

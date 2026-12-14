@@ -1,0 +1,20 @@
+name: Geri bildirim
+description: Koma Ölçer için hata, öneri ya da soru
+title: "[Öneri] "
+labels: ["geri-bildirim"]
+body:
+  - type: markdown
+    attributes:
+      value: Teşekkürler! Ne yaptığını ve ne beklediğini olabildiğince açık yaz; ilgili kaydı ya da ekran görüntüsünü buraya sürükleyip bırakabilirsin.
+  - type: textarea
+    id: aciklama
+    attributes:
+      label: Ayrıntı
+      description: Ne yaptın, ne bekliyordun, ne oldu?
+    validations:
+      required: true
+  - type: input
+    id: cihaz
+    attributes:
+      label: Cihaz ve ayarlar
+      description: Tarayıcı, makam, ayrıntı düzeyi (siteden gönderince kendiliğinden dolar)
