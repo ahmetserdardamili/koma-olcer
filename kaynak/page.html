@@ -55,16 +55,28 @@ input[type=file]{display:none}
     <div class="ayarlar">
       <label>Ahenk <select id="ahenk"></select></label>
       <label>Makam <select id="makam"></select></label>
-      <label>Ayrıntı <span class="seg" id="ayrinti"><button data-v="kaba">Kaba</button><button data-v="orta">Orta</button><button data-v="ince">İnce</button></span></label>
     </div>
   </div>
   <div class="dugmeler">
     <button id="yukleBtn" class="ana">Kayıt yükle</button>
     <button id="canli">Canlı dinle</button>
     <button id="kalibre" hidden>Kalibre et</button>
-    <label class="secim"><input type="checkbox" id="gurultu"> Gürültü azaltma</label>
     <input type="file" id="dosya" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac,.webm">
   </div>
+  <details class="katla" id="kAyar">
+    <summary>Ayarlar</summary>
+    <div class="ayarIc">
+      <label class="ayarSatir">Ayrıntı <span class="seg" id="ayrinti"><button data-v="kaba">Kaba</button><button data-v="orta">Orta</button><button data-v="ince">İnce</button></span></label>
+      <p class="muted kucukYazi">Kaba: az ve uzun nota. İnce: kısa süslemeleri de nota yazar.</p>
+      <label class="secim"><input type="checkbox" id="gurultu"> Gürültü azaltma (yalnızca insan sesi için)</label>
+      <div class="secimler">
+        <label class="secim"><input type="checkbox" id="profilAc" checked> Kendi perdelerine göre adlandır</label>
+        <label class="secim"><input type="checkbox" id="susGoster"> Süslemeleri grafikte göster <span class="muted" id="susSay"></span></label>
+      </div>
+      <div class="ayar"><label>Rast'ın duyulan frekansı (Hz) <input id="rastHz" type="number" step="0.01" min="40" max="2000" inputmode="decimal"></label><button id="sifirla">Ahenk varsayılanına dön</button></div>
+      <p class="muted" id="ahenkBilgi"></p>
+    </div>
+  </details>
   <div id="durum" class="muted">Bir ses kaydı yükle. Ney, ses ya da herhangi bir tek sesli çalgı olabilir.</div>
 </section>
 
@@ -125,9 +137,31 @@ input[type=file]{display:none}
   <div class="nota"><div class="etiket"><canvas id="nek"></canvas></div><div class="nalan" id="nalan"><canvas id="nc"></canvas></div></div>
   <div class="partisyon" id="partisyon"></div>
   </div>
-  <p class="muted" id="notaNot" style="margin:8px 0 0">Grafiğin altındaki porte kayıtla aynı zamanda akar: her nota çalındığı anda, süresine en yakın değerle (dörtlük, sekizlik…) yazılır. Ölçülü, kirişli tam nota için başlıktan Nota görünümünü seç; oradan bir notaya dokununca kayıt o notadan çalar.</p>
-  <div class="lejant muted"><span><i></i>perde ipi</span><span><i style="border-top-style:dashed"></i>tahmini ip</span><span><i class="n"></i>ana nota</span><span><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><rect x="1" y="1" width="20" height="8" rx="4" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>geçiş notası</span><span><i style="border-top:3px solid var(--acc);opacity:.85"></i>süsleme</span><span><i class="v"></i>vibrato genliği</span><span><i class="p"></i>icracının kendi perdesi</span><span><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M1 8L5 2 9 8 13 2 17 8 21 2" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>titreme</span></div>
-  <p class="muted">Notaların üstünde perde adı, altında AEU'dan sapma yazar; sığmayanlar için yakınlaştır. İzin üstüne dokununca kayıt oradan çalar ve o notanın ayrıntısı üstteki şeritte görünür. Canlı dinlemede son 10 saniye görünür.</p>
+  <details class="katla" id="kLejant">
+    <summary>Grafikte ne ne anlama geliyor?</summary>
+    <div class="lejant muted"><span><i></i>perde ipi</span><span><i style="border-top-style:dashed"></i>tahmini ip</span><span><i class="n"></i>ana nota</span><span><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><rect x="1" y="1" width="20" height="8" rx="4" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>geçiş notası</span><span><i style="border-top:3px solid var(--acc);opacity:.85"></i>süsleme</span><span><i class="v"></i>vibrato genliği</span><span><i class="p"></i>icracının kendi perdesi</span><span><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><path d="M1 8L5 2 9 8 13 2 17 8 21 2" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>titreme</span></div>
+    <p class="muted">Notaların üstünde perde adı, altında AEU'dan sapma yazar; sığmayanlar için yakınlaştır. İzin üstüne dokununca kayıt oradan çalar ve o notanın ayrıntısı üstteki şeritte görünür. Canlı dinlemede son 10 saniye görünür.</p>
+    <p class="muted">Grafiğin altındaki porte kayıtla aynı zamanda akar: her nota çalındığı anda, süresine en yakın değerle (dörtlük, sekizlik…) yazılır. Ölçülü, kirişli tam nota için başlıktan Nota görünümünü seç; oradan bir notaya dokununca kayıt o notadan çalar.</p>
+  </details>
+</section>
+
+<section class="band" id="notaBolum" hidden style="padding-top:0">
+  <div class="aktar" id="aktar">
+    <div class="aktarBas"><h3>Nota</h3><div class="aktarSatir"><button id="pdfIndir" hidden>PDF indir</button><button class="ana" id="duzAc">Notayı düzenle</button></div></div>
+    <p class="muted" id="duzDurum" hidden style="margin:0 0 4px">Düzenlediğin nota kullanılıyor. <button id="duzBirak" class="ince">Kayıttan çıkarılana dön</button></p>
+    <details class="katla ic" id="kNotaSec">
+      <summary>Diğer seçenekler</summary>
+      <div class="aktarSatir">
+        <label class="muted" style="display:flex;gap:8px;align-items:center">Tempo (vuruş/dk) <input type="number" id="tempo" min="20" max="240" step="1" inputmode="numeric"></label>
+        <label class="secim"><input type="checkbox" id="carpma"> Süslemeleri çarpma notası olarak yaz</label>
+      </div>
+      <div class="aktarSatir" style="margin-top:8px">
+        <button id="mxIndir" hidden>MusicXML indir (.zip)</button>
+        <button id="mxKopyala">MusicXML'i kopyala</button>
+      </div>
+      <p class="muted" id="mxBilgi" style="margin:8px 0 0"></p>
+    </details>
+  </div>
 </section>
 
 <style>
@@ -156,7 +190,8 @@ input[type=file]{display:none}
 #tpOzet b{font-weight:500}
 </style>
 <section class="band" id="tpBolum" hidden style="padding-top:0">
-  <h2 style="margin-bottom:10px">Neyinle birlikte çal</h2>
+  <details class="katla bolum" id="kTp">
+  <summary>Neyinle birlikte çal <span class="muted">Kaydı kendi neyinin ahengine taşı</span></summary>
   <div class="tp">
     <div class="satir">
       <label>Neyim <select id="tpNey"></select></label>
@@ -167,12 +202,15 @@ input[type=file]{display:none}
     <div class="satir"><button id="tpAc" class="ana">Transpoze et</button><span class="muted" id="tpDurum"></span></div>
     <p class="muted" style="margin:0">Kaydın perdesi değişir, hızı değişmez: her perde senin neyindeki aynı perdeye denk gelir (ör. okuyucunun Nevâ'sı senin Nevâ'n olur). Kaydın Rast'ı, kalibrasyondan gelen değerdir; önce karar notasıyla kalibre et. Perde kaydırma: SoundTouch (@soundtouchjs/core, MPL-2.0), cihazında çalışır.</p>
   </div>
+  </details>
 </section>
 
 <section class="band" id="diziBolum" hidden style="padding-top:0">
-  <h2>İcra edilen dizi</h2>
+  <details class="katla bolum" id="kDizi">
+  <summary>İcra edilen dizi <span class="muted">Perdelerini nerede okudun</span></summary>
   <p class="muted" id="diziNot" style="margin:6px 0 12px"></p>
   <div class="dizi" id="dizi"></div>
+  </details>
 </section>
 
 <style>
@@ -197,7 +235,7 @@ input[type=file]{display:none}
 .pano .rozet{font-size:13px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);white-space:nowrap}
 .pano .rozet.acik{border-color:var(--acc);color:var(--acc)}
 .pano .tarih{font-size:13px;color:var(--soft);margin-left:auto}
-.aktarBas{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.aktarBas{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
 .aktarBas h3{margin:0}
 button.ince{min-height:36px;padding:0 10px;font-size:14px}
 .izDuz{min-height:38px;padding:0 12px}
@@ -252,44 +290,45 @@ tr.simdi td{background:var(--panel)}
 @media(max-width:600px){table{font-size:14px}.gizle{display:none}td,th{padding:6px 5px}td button{padding:0 7px;font-size:13px}}
 </style>
 <section class="band" id="sonuc" hidden style="padding-top:0">
+  <details class="katla bolum" id="kListe">
+  <summary>Nota listesi <span class="muted">Her notanın sapması, süslemeleri, kalibrasyon</span></summary>
   <div class="nbas">
-    <h2>Notalar</h2>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <label class="muted" style="display:flex;gap:8px;align-items:center">Kalibrasyon perdesi <select id="ref"></select></label>
       <button id="kopyala">Sonuçları kopyala</button>
     </div>
   </div>
-  <div class="secimler">
-    <label class="secim"><input type="checkbox" id="profilAc" checked> Kendi perdelerine göre adlandır</label>
-    <label class="secim"><input type="checkbox" id="susGoster"> Süslemeleri grafikte göster <span class="muted" id="susSay"></span></label>
-  </div>
-  <div class="aktar" id="aktar">
-    <div class="aktarBas"><h3>Nota</h3><button class="ana" id="duzAc">Notayı düzenle</button></div>
-    <p class="muted" id="duzDurum" hidden style="margin:0 0 8px">Düzenlediğin nota kullanılıyor (görünüm, PDF ve MusicXML). <button id="duzBirak" class="ince">Kayıttan çıkarılana dön</button></p>
-    <div class="aktarSatir">
-      <label class="muted" style="display:flex;gap:8px;align-items:center">Tempo (vuruş/dk) <input type="number" id="tempo" min="20" max="240" step="1" inputmode="numeric"></label>
-      <label class="secim"><input type="checkbox" id="carpma"> Süslemeleri çarpma notası olarak yaz</label>
-    </div>
-    <div class="aktarSatir" style="margin-top:8px">
-      <button id="pdfIndir" hidden>PDF indir</button>
-      <button id="mxIndir" hidden>MusicXML indir (.zip)</button>
-      <button id="mxKopyala">MusicXML'i kopyala</button>
-    </div>
-    <p class="muted" id="mxBilgi" style="margin:8px 0 0"></p>
-  </div>
   <p class="muted" id="kaymaOzet" style="margin:0 0 10px"></p>
   <div class="tablo"><table><thead><tr><th>Zaman</th><th>Perde</th><th class="gizle">Yazılış</th><th class="sag">AEU'dan sapma</th><th class="sag gizle">Süsleme</th><th class="sag gizle" id="kaymaTh">Kayma</th><th class="sag gizle">Süre</th><th></th></tr></thead><tbody id="liste"></tbody></table></div>
   <p class="muted">Her satır bir ana nota; altındaki açıklama vibratosunu ve üzerinde yapılan süslemeleri (önünde/ardında) sayar. Ayrıntı düzeyi ana nota sayılacak en kısa süreyi belirler: Kaba 0,35, Orta 0,2, İnce 0,1 saniye. Bundan kısa ama iki ana notanın arasında aynı yönde ilerleyen, sesin kısa da olsa durduğu notalar (en az 0,1 sn) "geçiş notası" olarak ayrı yazılır; çizginin dışına çıkıp dönenler (çarpma, komşu süsleme) süsleme olur. Zamana dokununca kayıt o notadan çalar. Kalibrasyon düğmesi o notayı seçili perde (ör. eserin kararı) kabul eder ve bütün ölçümü buna göre ayarlar.</p>
+  </details>
 </section>
 
 <style>
+details.katla{border:0;padding:0;margin:6px 0 0}
+details.katla>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:500;color:var(--ink)}
+details.katla>summary::-webkit-details-marker{display:none}
+details.katla>summary::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 6px 0 2px;transition:transform .15s;flex:none}
+details.katla[open]>summary::before{transform:rotate(45deg)}
+details.katla>summary .muted{font-weight:400;font-size:14px}
+details.bolum>summary .muted{flex-basis:100%;padding-left:24px;margin-top:-8px;padding-bottom:6px}
+details.bolum{border-top:1.5px solid var(--line);padding-top:6px}
+details.bolum>summary{font-size:20px;font-weight:600;flex-wrap:wrap;row-gap:0}
+details.bolum[open]>summary{margin-bottom:10px}
+.ayarIc{display:flex;flex-direction:column;gap:6px;padding:4px 0 10px 24px}
+.ayarSatir{display:flex;gap:12px;align-items:center}
+.kucukYazi{font-size:14px;margin:0}
+details.katla.ic{margin-top:4px}
+#kLejant{margin-top:10px}
+#kLejant .lejant{margin:4px 0 8px}
 details{border-top:1.5px solid var(--line);padding-top:14px}
 summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
 .ayar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
 .ayar input{width:7.5em;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 10px}
 </style>
-<section class="band geri" id="geri" style="padding-top:0">
-  <h2>Geri bildirim</h2>
+<section class="band geri" id="geriBildirim" style="padding-top:0">
+  <details class="katla bolum" id="kGeri">
+  <summary>Geri bildirim <span class="muted">Hata, öneri ya da soru</span></summary>
   <p class="muted">Bir hata, öneri ya da soru mu var? Aşağıya yaz; "GitHub'da gönder"e basınca GitHub'da hazır doldurulmuş bir sayfa açılır, orada bir kez daha gönderirsin (GitHub hesabı gerekir). Gelen bildirimler aşağıdaki panoda görünür.</p>
   <div class="geriForm">
     <span class="seg" id="gbTur" role="group" aria-label="Tür"><button data-t="Hata" aria-pressed="true">Hata</button><button data-t="Öneri" aria-pressed="false">Öneri</button><button data-t="Soru" aria-pressed="false">Soru</button></span>
@@ -299,13 +338,12 @@ summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:
   </div>
   <div class="panoBas"><h3>Pano</h3><a id="panoHepsi" href="https://github.com/ahmetserdardamili/koma-olcer/issues?q=label%3Ageri-bildirim" target="_blank" rel="noopener">Tümünü GitHub'da gör</a></div>
   <ul class="pano" id="pano"><li class="muted">Yükleniyor…</li></ul>
+  </details>
 </section>
 
 <section class="band" style="padding-top:0">
-  <details>
-    <summary>Ayarlar ve yöntem</summary>
-    <div class="ayar"><label>Rast'ın duyulan frekansı (Hz) <input id="rastHz" type="number" step="0.01" min="40" max="2000" inputmode="decimal"></label><button id="sifirla">Ahenk varsayılanına dön</button></div>
-    <p class="muted" id="ahenkBilgi"></p>
+  <details class="katla bolum" id="kYontem">
+    <summary>Nasıl çalışır?</summary>
     <p class="muted">Ahenk ön ayarları yazılı Rast'ın (Sol4) duyulan sesidir: Kız = La4 440 Hz, Mansur = Sol4 392 Hz, Bolahenk = Re5 587 Hz… Kalibrasyon bunların yerine geçer. Perdeler 53 eşit komalık ızgarada, Arel-Ezgi-Uzdilek'in 24 perdesiyle adlandırılır.</p>
     <p class="muted">Perde takibi: pYIN yaklaşımı (Mauch ve Dixon, 2014; Tony'nin kullandığı yöntem). Her 10 ms'de YIN farkının (de Cheveigné ve Kawahara, 2002) birkaç çukuru aday perde olarak tutulur; sonra bütün kayıt boyunca, adayın periyodikliği ile perde sıçramalarının toplam bedelini en küçük yapan yol seçilir. Gırtlak sesinde periyot ikiye ya da üçe katlanıp perde bir oktav ya da oktav+beşli pes görünebilir; 0,6 saniyeden kısa böyle parçalar çevresine göre katlanır. İp: ses şiddeti düşmediği sürece perdesi okunamayan yerler (0,6 saniyeye kadar) doldurulur ve kesik çizgiyle gösterilir; şiddet düşüyorsa (dil, nefes) nota orada bölünür. Notalar: ip, karesel hata ile nota başına bir cezanın toplamını en küçük yapan sabit düzeylere bölünür (dinamik programlama). Ayrıntı düzeyi bu cezayı belirler: Kaba az ve uzun nota, İnce süslemeleri de ayırır. Vibrato (4–8 Hz, en az ±0,6 koma) tek bir düzeye oturur; hızı ve genliği ayrıca ölçülür. İki notanın arasında kalan kısa parçalar kaydırma sayılıp komşulara paylaştırılır; iki perde arasında en az dört kez hızla gidip gelen kısa notalar tek bir titreme olarak toplanır; geri kalan 0,15 saniyeden kısa notalar süsleme sayılır. Perde takibinin bir ya da iki oktav şaşırdığı kısa parçalar, iki yanındaki perdeye göre katlanır. İcracının ana perde aralığının 6 komadan fazla dışında kalan kısa notalar silinmez, "şüpheli" olarak işaretlenir ve dizi hesabına katılmaz: çoğu takip hatasıdır ama gerçek bir süsleme de olabilir.</p>
     <p class="muted">Kendi perdeleri: notaların süreye göre ağırlıklı perde dağılımının tepeleri icracının kullandığı perdeleri verir; her tepe en yakın AEU perdesiyle (makam seçiliyse o makamın dizisinden) adlandırılır. Akort kayması, her an için çevresindeki ±4 saniyede notaların bu kendi perdelerinden ortalama sapmasıdır; perde adları kayma çıkarılarak verilir, sapma sütunu ise her zaman AEU'ya göredir.</p>
@@ -745,7 +783,14 @@ async function panoYukle() {
     ul.textContent = ''; const li = document.createElement('li'); li.className = 'muted'; li.textContent = 'Pano burada yüklenemedi; "Tümünü GitHub\'da gör" ile açabilirsin.'; ul.appendChild(li);
   }
 }
-panoYukle();
+let panoYuklendi = false;
+$('kGeri').addEventListener('toggle', () => { if ($('kGeri').open && !panoYuklendi) { panoYuklendi = true; panoYukle(); } });
+// katlanır bölümlerin açık/kapalı hali bu cihazda hatırlanır
+for (const d of document.querySelectorAll('details.katla[id]')) {
+  if (oku('koma.ac.' + d.id) === '1') d.open = true;
+  d.addEventListener('toggle', () => sakla('koma.ac.' + d.id, d.open ? '1' : '0'));
+}
+if ($('kGeri').open) { panoYuklendi = true; panoYukle(); }
 // ---------- imleç okuması (fareyle grafikte gezinirken o andaki ses) ----------
 let hoverT = null, hoverBekle = false;
 function ipAt(t) {
@@ -909,7 +954,7 @@ async function isle() {
   kar = analizEt(x, sr, 440);
   const VW = alan.clientWidth; pxs = sonSure * 60 < VW ? VW / Math.max(sonSure, 0.5) : 60; alan.scrollLeft = 0;
   yenidenHesapla();
-  durum(`${hamDosya.name}: ${notlar.filter(q => !q.susleme).length} ana nota, ${notlar.reduce((u, q) => u + (q.suslemeler || []).length, 0)} süsleme, ${tr(sonSure, 1)} sn (${Math.round(performance.now() - t0)} ms).${kirpildi ? ' İlk 10 dakika analiz edildi.' : ''}${not}`);
+  durum(`${hamDosya.name} · ${sure(sonSure)} · ${notlar.filter(q => !q.susleme).length} nota.${kirpildi ? ' İlk 10 dakika analiz edildi.' : ''}${not}`);
 }
 // kareler 440 referansıyla bir kez hesaplanır; Rast, makam ya da ayrıntı değişince yeniden notalanır
 function yenidenHesapla() {
@@ -953,7 +998,7 @@ function susMetni(q) {
   return [on.length ? `önünde: ${yaz(on)}` : '', ic.length ? `içinde: ${yaz(ic)}` : '', arka.length ? `ardında: ${yaz(arka)}` : ''].filter(Boolean).join(' · ');
 }
 function listeYaz() {
-  $('sonuc').hidden = !notlar.length;
+  $('sonuc').hidden = !notlar.length; $('notaBolum').hidden = !notlar.length;
   notaYenile();
   const ss = notlar.reduce((u, q) => u + (q.suslemeler || []).length, 0);
   $('susSay').textContent = ss ? `(${ss})` : '';
