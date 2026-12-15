@@ -10,7 +10,7 @@ Ney ve ses kayıtlarını Türk müziğinin **AEU 53 komalık** sisteminde perde
 - **Nota:** AEU arıza işaretleriyle porte; süreler en yakın nota değerine yuvarlanır.
 - **Nota düzenleyici:** nota ekleme/silme, süre ve perde değiştirme, usul seçimi, geri al/yinele.
 - **Dışa aktarma:** PDF ve MusicXML (.mxl; MuseScore vb. açar).
-- **Neyinle birlikte çal:** kaydın perdesini hızını değiştirmeden kendi ney ahenginize kaydırır.
+- **Neyinle birlikte çal:** kaydın perdesini hızını değiştirmeden kendi ney ahenginize kaydırır; sonucu MP3 olarak indirebilirsiniz.
 - **Canlı dinleme**, kalibrasyon, gürültü azaltma.
 
 ## Kullanım
@@ -27,7 +27,7 @@ npm test             # sentetik sinyallerle analiz testleri
 
 - `kaynak/core.js` — analiz: perde izleme, notalama, akort profili, makam dizileri
 - `kaynak/page.html` — arayüz, nota dizgisi, düzenleyici, PDF/MusicXML
-- `kaynak/vendor/` — paketlenmiş SoundTouch ve nota yazı tipi alt kümesi
+- `kaynak/vendor/` — paketlenmiş SoundTouch, MP3 kodlayıcı (lamejs) ve nota yazı tipi alt kümesi
 - `test/` — Node ile çalışan testler
 
 Üçüncü taraf bileşenler ve lisansları: [UCUNCU_TARAF.md](UCUNCU_TARAF.md).
