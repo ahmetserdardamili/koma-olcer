@@ -13,7 +13,7 @@
    PICTURE: büyük perde okuması ve kayan cetvel; altında yakınlaştırılabilir perde izi
    COLOUR and TYPE: kamış altını vurgu, mürekkep/kağıt zemin, sapma için kiremit; Rubik, tablo rakamları
    LAYOUT: tek sütun; ayar şeridi, okuma, iz, dizi, notalar; kayıt yüklüyken altta yapışık oynatma çubuğu */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--panel:light-dark(#f3f1ec,#1c1a17);--line:light-dark(#dcd6cb,#35312b);--ink:light-dark(#1a1714,#f1ece3);--soft:light-dark(#6b645a,#a69d8f);--acc:light-dark(#a8761c,#e0aa4a);--off:light-dark(#c2412b,#ef7259);--ip:light-dark(#3a4f6b,#9fb4d4);--sec:light-dark(#f2e2c0,#3b301d)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--panel:light-dark(#f3f1ec,#1c1a17);--line:light-dark(#dcd6cb,#35312b);--ink:light-dark(#1a1714,#f1ece3);--soft:light-dark(#6b645a,#a69d8f);--acc:light-dark(#a8761c,#e0aa4a);--off:light-dark(#c2412b,#ef7259);--ip:light-dark(#3a4f6b,#9fb4d4);--sec:light-dark(#f2e2c0,#3b301d);--nota:light-dark(#d4b06e,#9a7740)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -1396,7 +1396,7 @@ function izCiz(imlec) {
   for (const [c, w] of [[ic, VW], [ek, EW]]) { c.width = Math.round(w * dpr); c.height = Math.round(H * dpr); c.style.width = w + 'px'; c.style.height = H + 'px'; }
   const g = ic.getContext('2d'), e = ek.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0); e.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const ink = css('--ink'), soft = css('--soft'), line = css('--line'), acc = css('--acc'), panel = css('--panel'), ipR = css('--ip');
+  const ink = css('--ink'), soft = css('--soft'), line = css('--line'), acc = css('--acc'), panel = css('--panel'), ipR = css('--ip'), notaR = css('--nota');
   const kay = !canliAcik && prof ? prof.kay.f : null;
   const AX = 24, SH = kay ? 64 : 0, PT = AX, PB = H - SH;
   // y aralığı: kaydın en pes ve en tiz sesi (kaydırınca zıplamasın). Komşusuyla bağı olmayan tek karelik sıçramalar sayılmaz.
@@ -1430,8 +1430,9 @@ function izCiz(imlec) {
   };
   g.save(); g.beginPath(); g.rect(0, PT, VW, PB - PT); g.clip();
   for (const p of perdeler) { g.strokeStyle = line; g.lineWidth = kul.has(p.k) && !prof ? 1.3 : 0.7; cizgi(p.k); }
-  g.setLineDash([6, 4]); g.strokeStyle = acc; g.lineWidth = 1.2;
+  g.strokeStyle = notaR; g.lineWidth = 1; g.globalAlpha = 0.5; // kendi perdelerin: ince, düz, soluk
   for (const z of kendi) cizgi(z.pos);
+  g.globalAlpha = 1;
   g.setLineDash([]);
   // etiketler
   const et = [];
@@ -1452,24 +1453,24 @@ function izCiz(imlec) {
   }
   // ana notalar (kesintisiz, süslemeleri kapsar) ve üstlerinde ince çizgiyle süslemeler
   const sus = $('susGoster').checked, offC = css('--off');
-  const tit = (s, X0, X1, kal) => { const n = s.titreme.n, Ya = y(s.k), Yb = y(s.titreme.k2); g.strokeStyle = acc; g.lineWidth = kal; g.lineJoin = 'round'; g.beginPath(); for (let j = 0; j <= n; j++) { const X = X0 + (X1 - X0) * j / n, Y = j % 2 ? Yb : Ya; j ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); };
+  const tit = (s, X0, X1, kal) => { const n = s.titreme.n, Ya = y(s.k), Yb = y(s.titreme.k2); g.strokeStyle = notaR; g.lineWidth = kal; g.lineJoin = 'round'; g.beginPath(); for (let j = 0; j <= n; j++) { const X = X0 + (X1 - X0) * j / n, Y = j % 2 ? Yb : Ya; j ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); };
   for (const q of nl) {
     if (q.t1 < t0 || q.t0 > t1) continue;
     const X0 = x(q.t0) + 1, X1 = Math.max(x(q.t1) - 1, X0 + 3);
     if (q.titreme) { tit(q, X0, X1, 3); continue; }
-    if (q.vib) { g.globalAlpha = 0.18; g.fillStyle = acc; g.fillRect(X0, y(q.k + q.vib.genlik), X1 - X0, y(q.k - q.vib.genlik) - y(q.k + q.vib.genlik)); g.globalAlpha = 1; }
+    if (q.vib) { g.globalAlpha = 0.16; g.fillStyle = notaR; g.fillRect(X0, y(q.k + q.vib.genlik), X1 - X0, y(q.k - q.vib.genlik) - y(q.k + q.vib.genlik)); g.globalAlpha = 1; }
     if (q.gecis) { // geçiş notası: içi boş kapsül
       const Y = y(q.k), w = Math.max(X1 - X0 - 2, 6), r = 4;
-      g.fillStyle = css('--bg'); g.strokeStyle = acc; g.lineWidth = 2;
+      g.fillStyle = css('--bg'); g.strokeStyle = notaR; g.lineWidth = 2;
       g.beginPath(); g.roundRect ? g.roundRect(X0 + 1, Y - r, w, 2 * r, r) : g.rect(X0 + 1, Y - r, w, 2 * r); g.fill(); g.stroke();
     } else {
-      g.strokeStyle = q.supheli ? offC : acc; g.lineWidth = q.susleme || q.supheli ? 3 : 6; g.lineCap = 'round';
+      g.strokeStyle = q.supheli ? offC : notaR; g.lineWidth = q.susleme || q.supheli ? 3 : 5; g.lineCap = 'round';
       g.beginPath(); g.moveTo(X0 + 2, y(q.k)); g.lineTo(X1 - 2, y(q.k)); g.stroke();
     }
     if (sus) for (const s of q.suslemeler || []) {
       const S0 = x(s.t0) + 1, S1 = Math.max(x(s.t1) - 1, S0 + 2);
       if (s.titreme) { g.globalAlpha = 0.85; tit(s, S0, S1, 2); g.globalAlpha = 1; continue; }
-      g.strokeStyle = s.supheli ? offC : acc; g.lineWidth = 2.5; g.globalAlpha = 0.85;
+      g.strokeStyle = s.supheli ? offC : notaR; g.lineWidth = 2.5; g.globalAlpha = 0.8;
       g.beginPath(); g.moveTo(S0, y(s.k)); g.lineTo(S1, y(s.k)); g.stroke(); g.globalAlpha = 1;
     }
   }
@@ -1518,7 +1519,7 @@ function izCiz(imlec) {
     const yd = d => PB + SH / 2 + 6 - Math.max(-2.2, Math.min(2.2, d)) / 2 * (SH / 2 - 10);
     g.strokeStyle = line; g.lineWidth = 1;
     for (const d of [-1, 0, 1]) { g.globalAlpha = d ? 0.5 : 1; g.beginPath(); g.moveTo(0, yd(d)); g.lineTo(VW, yd(d)); g.stroke(); }
-    g.globalAlpha = 1; g.strokeStyle = acc; g.lineWidth = 2.5; g.beginPath();
+    g.globalAlpha = 1; g.strokeStyle = soft; g.lineWidth = 1.5; g.beginPath();
     let ilk = true; for (const o of prof.kay.ornek) { if (o.t < t0 - 1 || o.t > t1 + 1) continue; ilk ? g.moveTo(x(o.t), yd(o.d)) : g.lineTo(x(o.t), yd(o.d)); ilk = false; } g.stroke();
     e.fillStyle = ink; e.font = '500 12px Rubik, sans-serif'; e.textAlign = 'left'; e.fillText('Kayma', 6, PB + 13);
     e.fillStyle = soft; e.font = '400 11px Rubik, sans-serif'; e.textAlign = 'right'; e.fillText('+1', EW - 8, yd(1)); e.fillText('−1', EW - 8, yd(-1)); e.textAlign = 'left';
