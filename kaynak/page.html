@@ -618,15 +618,15 @@ function izCiz(imlec) {
   // etiketler
   const et = [];
   const ekle = (pos, ad, kalin) => et.push({ Y: y(pos + d0), ad: ad.replace(/^(Kaba|Tîz) /, m => m[0] + '. '), kalin });
-  if (prof) for (const z of kendi) ekle(z.pos, z.perde.ad, true);
-  else for (const p of perdeler) if (kul.has(p.k)) ekle(p.k, p.ad, true);
-  for (const p of perdeler) if (!(prof ? kendi.some(z => Math.abs(z.pos - p.k) < 1.5) : kul.has(p.k)) && p.ariza === 0) ekle(p.k, p.ad, false);
-  et.sort((a, b) => (b.kalin - a.kalin) || (a.Y - b.Y));
+  // yalnızca kayıtta ana nota olarak geçen perdeler yazılır (kendi perden varsa onun yerinde)
+  const kayitta = new Map(); for (const q of nl) if (!q.susleme || q.gecis || q.pasaj) { const p = gor(q).perde, v = kayitta.get(p.ad); if (v) v.n += q.t1 - q.t0; else kayitta.set(p.ad, { p, n: q.t1 - q.t0 }); }
+  for (const [ad, { p, n }] of kayitta) { const z = prof && prof.iz.find(z => z.perde.ad === ad); ekle(z ? z.pos : p.k, ad, true); et[et.length - 1].n = n; }
+  et.sort((a, b) => b.n - a.n); // en çok çalınan perdeler önce yerleşir; sığmayan seyrek perdenin adı yazılmaz (notanın üstünde zaten yazar)
   const yer = [];
   for (const q of et) {
     let Y = q.Y;
-    if (q.kalin) { while (yer.some(v => Math.abs(v - Y) < 14)) Y += 14; }
-    else if (yer.some(v => Math.abs(v - Y) < 14)) continue;
+    const carp = v => yer.some(u => Math.abs(u - v) < 13);
+    if (carp(Y)) { const a = [Y - 7, Y + 7].find(v => !carp(v)); if (a == null) continue; Y = a; }
     if (Y < PT + 6 || Y > PB - 6) continue;
     yer.push(Y);
     e.fillStyle = q.kalin ? ink : soft; e.font = (q.kalin ? '500' : '400') + ' 12px Rubik, sans-serif'; e.fillText(q.ad, 6, Y);
