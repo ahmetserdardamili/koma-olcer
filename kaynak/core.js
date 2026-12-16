@@ -695,6 +695,7 @@ const MAKAMLAR = [
   ...[
     { id: 'acemasiran', ad: 'Acemaşîran', dizi: [22, 31, 40, 44, 53, 62, 71, 75, 84] },
     { id: 'acemkurdi', ad: 'Acemkürdî', dizi: [31, 40, 44, 53, 62, 71, 75, 84, 93] },
+    { id: 'arazbar', ad: 'Arazbar', dizi: [31, 40, 48, 53, 62, 67, 70, 75, 84] }, // çârgâhta rast beşlisi + karcığarlı karar
     { id: 'bayati', ad: 'Bayâtî', dizi: [31, 40, 48, 53, 62, 71, 75, 79, 84, 93] },
     { id: 'buselik', ad: 'Bûselik', dizi: [31, 35, 40, 49, 53, 62, 71, 75, 84, 93] },
     { id: 'cargah', ad: 'Çârgâh', dizi: [31, 40, 49, 53, 62, 71, 75, 84, 93, 102] },
