@@ -1369,6 +1369,22 @@ const ek = $('ek'), ic = $('ic'), alan = $('alan'), genis = $('genis');
 let canliIz = [], izBekle = false;
 const gor = q => (prof && q.perdeD) ? { perde: q.perdeD, sapma: q.sapmaD } : { perde: q.perde, sapma: q.sapma };
 const gorK = q => (prof && q.kd != null) ? q.kd : q.k;
+let sinirOnbellek = { kaynak: null, n: 0, lo: null, hi: null };
+function sinirlar(dizi) { // notaların (süslemeler dahil) en pesi ve en tizi; ip bunun en fazla 6 koma dışına taşırsa o da sayılır
+  if (sinirOnbellek.kaynak === dizi && sinirOnbellek.n === dizi.length && !canliAcik) return sinirOnbellek;
+  let nLo = Infinity, nHi = -Infinity;
+  for (const q of canliAcik ? [] : notlar) for (const z of [q, ...(q.suslemeler || [])]) { if (z.k < nLo) nLo = z.k; if (z.k > nHi) nHi = z.k; }
+  let lo = nLo, hi = nHi;
+  for (let i = 0; i < dizi.length; i++) {
+    const k = dizi[i].k; if (k == null || dizi[i].tahmini) continue;
+    const a = i > 0 ? dizi[i - 1].k : null, b = i + 1 < dizi.length ? dizi[i + 1].k : null;
+    if (!((a != null && Math.abs(a - k) < 3) || (b != null && Math.abs(b - k) < 3))) continue; // tek karelik sıçrama
+    if (nLo !== Infinity && (k < nLo - 6 || k > nHi + 6)) continue; // notalardan çok uzak: oktav hatası
+    if (k < lo) lo = k; if (k > hi) hi = k;
+  }
+  sinirOnbellek = lo === Infinity ? { kaynak: dizi, n: dizi.length, lo: null, hi: null } : { kaynak: dizi, n: dizi.length, lo, hi };
+  return sinirOnbellek;
+}
 function izCiz(imlec) {
   const dpr = devicePixelRatio || 1, VW = alan.clientWidth, H = alan.clientHeight, EW = ek.parentElement.clientWidth;
   let t0, t1, noktalar, nl;
@@ -1381,10 +1397,10 @@ function izCiz(imlec) {
   const ink = css('--ink'), soft = css('--soft'), line = css('--line'), acc = css('--acc'), panel = css('--panel'), ipR = css('--ip');
   const kay = !canliAcik && prof ? prof.kay.f : null;
   const AX = 24, SH = kay ? 64 : 0, PT = AX, PB = H - SH;
-  // y aralığı: bütün kaydın perde dağılımından (kaydırınca zıplamasın)
-  const tum = (canliAcik ? canliIz : ip).filter(n => n.k != null).map(n => n.k).sort((a, b) => a - b);
+  // y aralığı: kaydın en pes ve en tiz sesi (kaydırınca zıplamasın). Komşusuyla bağı olmayan tek karelik sıçramalar sayılmaz.
+  const { lo: kLo, hi: kHi } = sinirlar(canliAcik ? canliIz : ip);
   let lo = 26, hi = 58;
-  if (tum.length) { lo = tum[Math.floor(tum.length * 0.01)] - 3; hi = tum[Math.ceil(tum.length * 0.99) - 1] + 3; }
+  if (kLo != null) { lo = kLo - 2.5; hi = kHi + 3.5; }
   if (hi - lo < 24) { const m = (hi + lo) / 2; lo = m - 12; hi = m + 12; }
   const y = k => PB - 8 - (k - lo) / (hi - lo) * (PB - PT - 16);
   const x = t => (t - t0) * (VW / (t1 - t0));
