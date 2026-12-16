@@ -313,7 +313,7 @@ function sonIsle(segs) {
     let best = s.k;
     for (const c of [-2, -1, 1, 2]) if (Math.abs(s.k + 53 * c - m) < Math.abs(best - m)) best = s.k + 53 * c;
     if (Math.abs(best - m) > 30) return false;
-    s.k = best; s.oktavDuz = true; return true;
+    s.oktavKay = Math.round((best - s.k) / 53) * 53; s.k = best; s.oktavDuz = true; return true;
   });
   // 2b) geçiş: iki komşu nota arasında, perdesi ikisinin arasında kalan kısa (<0,15 sn) parça ayrı nota değil kaydırmadır; komşulara paylaştır
   for (let degisti = true; degisti;) {
@@ -524,7 +524,10 @@ function notala(kareler, ayrinti = 'orta', dizi = null) {
     }
   }
   const ham = sonIsle(notlar); if (notala.izle) notala.izle(ham);
-  return { notlar: anaNotalar(ham, P.minAna, dizi), ip: kareler.map((f, i) => ({ t: f.t, k: ip[i], tahmini: !!tahmini[i] })) };
+  // oktavı düzeltilen kısa parçaların ipini de aynı miktarda kaydır: nota ile ip hep aynı yerde görünsün
+  const oktav = new Int16Array(n);
+  for (const q of ham) if (q.oktavKay) for (let i = 0; i < n; i++) if (kareler[i].t >= q.t0 - dt / 2 && kareler[i].t <= q.t1 + dt / 2 && ip[i] != null) oktav[i] = q.oktavKay;
+  return { notlar: anaNotalar(ham, P.minAna, dizi), ip: kareler.map((f, i) => ({ t: f.t, k: ip[i] == null ? null : ip[i] + oktav[i], tahmini: !!tahmini[i], oktav: oktav[i] || 0 })) };
 }
 
 // ----- Ana notalar: kısa notalar ve titremeler, bitişik (kesintisiz) komşu ana notanın süslemesi olur -----
