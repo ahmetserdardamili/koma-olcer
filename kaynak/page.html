@@ -584,9 +584,9 @@ function izCiz(imlec) {
   // y aralığı: kaydın en pes ve en tiz sesi (kaydırınca zıplamasın). Komşusuyla bağı olmayan tek karelik sıçramalar sayılmaz.
   const { lo: kLo, hi: kHi } = sinirlar(canliAcik ? canliIz : ip);
   let lo = 26, hi = 58;
-  if (kLo != null) { lo = kLo - 2.5; hi = kHi + 3.5; }
+  if (kLo != null) { lo = kLo - 1; hi = kHi + 1.5; }
   if (hi - lo < 24) { const m = (hi + lo) / 2; lo = m - 12; hi = m + 12; }
-  const y = k => PB - 8 - (k - lo) / (hi - lo) * (PB - PT - 16);
+  const y = k => PB - 22 - (k - lo) / (hi - lo) * (PB - PT - 52); // üstte nota adı (30 px), altta sapma yazısı (22 px) için pay
   const x = t => (t - t0) * (VW / (t1 - t0));
   const d0 = kay ? kay(t0 + 0.5) : 0;
   // zaman ekseni
@@ -661,10 +661,10 @@ function izCiz(imlec) {
   const bgR = css('--bg'), offR = css('--off');
   const kutular = [], bos = (x0, y0, x1, y1) => kutular.every(b => x1 < b[0] || x0 > b[2] || y1 < b[1] || y0 > b[3]);
   for (const q of nl) {
-    if (q.t1 < t0 || q.t0 > t1 || q.susleme || q.supheli) continue;
+    if (q.t1 < t0 || q.t0 > t1 || q.susleme) continue;
     const X0 = x(q.t0), X1 = x(q.t1), gen = X1 - X0, v = gor(q);
     const kisa = a => a.replace(/^(Kaba|Tîz) /, m => m[0] + '. ');
-    const ad = q.titreme ? (prof && q.titreme.merkez ? kisa(q.titreme.merkez.perde.ad) + ' tit.' : `${kisa(v.perde.ad)}↔${kisa((prof ? q.titreme.perdeD : q.titreme.perde).ad)}`) : kisa(v.perde.ad);
+    const ad = q.titreme ? (prof && q.titreme.merkez ? kisa(q.titreme.merkez.perde.ad) + ' tit.' : `${kisa(v.perde.ad)}↔${kisa((prof ? q.titreme.perdeD : q.titreme.perde).ad)}`) : kisa(v.perde.ad) + (q.supheli ? ' ?' : '');
     const ustY = Math.min(y(q.k), q.titreme ? y(Math.max(q.k, q.titreme.k2)) : y(q.k + (q.vib ? q.vib.genlik : 0))) - 6;
     const simdi = imlec != null && imlec >= q.t0 && imlec <= q.t1;
     if (simdi) { g.strokeStyle = ink; g.lineWidth = 1.5; g.strokeRect(X0, ustY - 14, Math.max(gen, 4), y(q.k) - ustY + 26); }
