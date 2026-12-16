@@ -555,7 +555,7 @@ function izCiz(imlec) {
   const dpr = devicePixelRatio || 1, VW = alan.clientWidth, H = alan.clientHeight, EW = ek.parentElement.clientWidth;
   let t0, t1, noktalar, nl;
   if (canliAcik) { const t = canliIz.length ? canliIz[canliIz.length - 1].t : 10; t0 = t - 10; t1 = t; noktalar = canliIz; nl = []; genis.style.width = VW + 'px'; }
-  else if (kar) { genis.style.width = Math.max(VW, Math.ceil(sonSure * pxs)) + 'px'; t0 = alan.scrollLeft / pxs; t1 = t0 + VW / pxs; noktalar = ip; nl = notlar; }
+  else if (kar) { genis.style.width = Math.ceil(sonSure * pxs + VW) + 'px'; t0 = (alan.scrollLeft - VW / 2) / pxs; t1 = t0 + VW / pxs; noktalar = ip; nl = notlar; } // iki yanda yarım ekran boşluk: çalarken anlık çizgi ortada durabilsin
   else { t0 = 0; t1 = 10; noktalar = []; nl = []; genis.style.width = VW + 'px'; }
   for (const [c, w] of [[ic, VW], [ek, EW]]) { c.width = Math.round(w * dpr); c.height = Math.round(H * dpr); c.style.width = w + 'px'; c.style.height = H + 'px'; }
   const g = ic.getContext('2d'), e = ek.getContext('2d');
@@ -687,6 +687,12 @@ function izCiz(imlec) {
     e.fillStyle = ink; e.font = '500 12px Rubik, sans-serif'; e.textAlign = 'left'; e.fillText('Kayma', 6, PB + 13);
     e.fillStyle = soft; e.font = '400 11px Rubik, sans-serif'; e.textAlign = 'right'; e.fillText('+1', EW - 8, yd(1)); e.fillText('−1', EW - 8, yd(-1)); e.textAlign = 'left';
   }
+  if (!canliAcik && kar) { // kaydın başından önceki ve sonundan sonraki boşluk
+    g.fillStyle = panel; g.globalAlpha = 0.75;
+    if (x(0) > 0) g.fillRect(0, AX, x(0), PB - AX);
+    if (x(sonSure) < VW) g.fillRect(x(sonSure), AX, VW - x(sonSure), PB - AX);
+    g.globalAlpha = 1;
+  }
   if (hoverT != null && !canliAcik && hoverT >= t0 && hoverT <= t1) {
     const X = x(hoverT); g.save(); g.setLineDash([3, 3]); g.strokeStyle = soft; g.lineWidth = 1; g.beginPath(); g.moveTo(X, AX); g.lineTo(X, PB); g.stroke(); g.restore();
     const f = ipAt(hoverT); if (f && f.k != null && f.k > lo - 3 && f.k < hi + 3) { g.fillStyle = panel; g.beginPath(); g.arc(X, y(f.k), 6, 0, 7); g.fill(); g.fillStyle = acc; g.beginPath(); g.arc(X, y(f.k), 4, 0, 7); g.fill(); }
@@ -749,12 +755,13 @@ function notaCiz(t0, t1, imlec, nl) {
   }
   if (imlec != null && imlec >= t0 && imlec <= t1) { g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x(imlec), 0); g.lineTo(x(imlec), H); g.stroke(); }
 }
-nalan.addEventListener('click', ev => { if (canliAcik || !kar) return; const r = nalan.getBoundingClientRect(); git((alan.scrollLeft + ev.clientX - r.left) / pxs, true); });
-alan.addEventListener('scroll', () => { if (izBekle || canliAcik) return; izBekle = true; requestAnimationFrame(() => { izBekle = false; izCiz(ses.currentTime); }); });
+const alanZaman = px => Math.max(0, Math.min(sonSure, (alan.scrollLeft + px - alan.clientWidth / 2) / pxs));
+function yerineGit(t) { if (!ses.paused) ses.pause(); git(t, false); } // tıklanan ana git, çalmaya başlama
+nalan.addEventListener('click', ev => { if (canliAcik || !kar) return; const r = nalan.getBoundingClientRect(); yerineGit(alanZaman(ev.clientX - r.left)); });
+alan.addEventListener('scroll', () => { if (izBekle || canliAcik || !ses.paused) return; izBekle = true; requestAnimationFrame(() => { izBekle = false; izCiz(ses.currentTime); }); });
 alan.addEventListener('click', ev => {
   if (canliAcik || !kar) return;
-  const r = alan.getBoundingClientRect(), t = (alan.scrollLeft + ev.clientX - r.left) / pxs;
-  git(t, true);
+  const r = alan.getBoundingClientRect(); yerineGit(alanZaman(ev.clientX - r.left));
 });
 // ---------- geri bildirim (GitHub Issues) ----------
 const DEPO = 'ahmetserdardamili/koma-olcer';
@@ -821,22 +828,22 @@ function imlecYaz(t) {
 }
 alan.addEventListener('pointermove', ev => {
   if (ev.pointerType !== 'mouse' || !kar || canliAcik) return;
-  const r = alan.getBoundingClientRect(); hoverT = Math.max(0, (alan.scrollLeft + ev.clientX - r.left) / pxs);
+  const r = alan.getBoundingClientRect(); hoverT = Math.max(0, alanZaman(ev.clientX - r.left));
   imlecYaz(hoverT);
   if (!hoverBekle) { hoverBekle = true; requestAnimationFrame(() => { hoverBekle = false; izCiz(ses.currentTime || null); }); }
 });
 alan.addEventListener('pointerleave', () => { if (hoverT == null) return; hoverT = null; imlecYaz(null); izCiz(ses.currentTime || null); });
 function zoomAyarla(yeni) {
-  const VW = alan.clientWidth, merkezT = (alan.scrollLeft + VW / 2) / pxs;
+  const VW = alan.clientWidth, merkezT = alan.scrollLeft / pxs; // ekranın ortasındaki an
   const sig = VW / Math.max(sonSure, 0.5);
   pxs = Math.max(Math.min(sig, 8), Math.min(600, yeni));
-  genis.style.width = Math.max(VW, Math.ceil(sonSure * pxs)) + 'px';
-  alan.scrollLeft = merkezT * pxs - VW / 2;
+  genis.style.width = Math.ceil(sonSure * pxs + VW) + 'px';
+  alan.scrollLeft = merkezT * pxs;
   izCiz(ses.currentTime);
 }
 $('yakin').onclick = () => zoomAyarla(pxs * 1.6);
 $('uzak').onclick = () => zoomAyarla(pxs / 1.6);
-$('sigdir').onclick = () => zoomAyarla(alan.clientWidth / Math.max(sonSure, 0.5));
+$('sigdir').onclick = () => { zoomAyarla(alan.clientWidth / Math.max(sonSure, 0.5)); alan.scrollLeft = alan.clientWidth / 2; izCiz(ses.currentTime); };
 
 // ---------- canlı ----------
 let ac = null, an = null, akis = null, kalibreTop = null;
@@ -957,7 +964,7 @@ async function isle() {
   await new Promise(z => setTimeout(z, 30));
   const t0 = performance.now();
   kar = analizEt(x, sr, 440);
-  const VW = alan.clientWidth; pxs = sonSure * 60 < VW ? VW / Math.max(sonSure, 0.5) : 60; alan.scrollLeft = 0;
+  const VW = alan.clientWidth; pxs = sonSure * 60 < VW ? VW / Math.max(sonSure, 0.5) : 60; genis.style.width = Math.ceil(sonSure * pxs + VW) + 'px'; alan.scrollLeft = VW / 2;
   yenidenHesapla();
   durum(`${hamDosya.name} · ${sure(sonSure)} · ${notlar.filter(q => !q.susleme).length} nota.${kirpildi ? ' İlk 10 dakika analiz edildi.' : ''}${not}`);
 }
@@ -1728,7 +1735,8 @@ function guncelle(t) {
   $('gecen').textContent = sure(t);
   if (!surukle) $('konum').value = t;
   const VW = alan.clientWidth, X = t * pxs;
-  if (!ses.paused && (X < alan.scrollLeft + VW * 0.1 || X > alan.scrollLeft + VW * 0.85)) alan.scrollLeft = X - VW * 0.3;
+  if (!ses.paused) alan.scrollLeft = X; // çalarken kayıt akar, anlık çizgi ortada sabit
+  else if (VW / 2 + X < alan.scrollLeft || VW / 2 + X > alan.scrollLeft + VW) alan.scrollLeft = X;
   izCiz(t); partisyonVurgula(t);
   const i = notlar.findIndex(q => t >= q.t0 && t <= q.t1);
   if (i >= 0) {
