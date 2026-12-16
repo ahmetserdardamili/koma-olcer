@@ -68,6 +68,7 @@ input[type=file]{display:none}
     <div class="ayarIc">
       <label class="ayarSatir">Ayrıntı <span class="seg" id="ayrinti"><button data-v="kaba">Kaba</button><button data-v="orta">Orta</button><button data-v="ince">İnce</button></span></label>
       <p class="muted kucukYazi">Kaba: az ve uzun nota. İnce: kısa süslemeleri de nota yazar.</p>
+      <label class="secim"><input type="checkbox" id="otoAkort"> Akordu makama göre otomatik ayarla <span class="muted">(Rast elle kalibre edilmemişse)</span></label>
       <label class="secim"><input type="checkbox" id="gurultu"> Gürültü azaltma (yalnızca insan sesi için)</label>
       <div class="secimler">
         <label class="secim"><input type="checkbox" id="profilAc" checked> Kendi perdelerine göre adlandır</label>
@@ -455,7 +456,8 @@ let ayrinti = oku('koma.ayrinti') || 'orta';
 const REFLER = TUM.filter(p => p.k >= 9 && p.k <= 93);
 let refP = REFLER.find(p => p.k === +(oku('koma.ref') || 40)) || REFLER.find(p => p.k === 40);
 let kar = null, sonSure = 0, notlar = [], ip = [], prof = null, pxs = 60;
-let canliAcik = false;
+let canliAcik = false, otoD = 0;
+const rastE = () => rastHz * Math.pow(2, otoD / 53); // otomatik akortla birlikte kaydın gerçek Rast'ı
 
 $('ahenk').innerHTML = AHENKLER.map(a => `<option value="${a.id}">${a.ad}</option>`).join(''); $('ahenk').value = ahenk.id;
 $('makam').innerHTML = MAKAMLAR.map(m => `<option value="${m.id}">${m.ad}</option>`).join(''); $('makam').value = makam.id;
@@ -463,13 +465,14 @@ $('ref').innerHTML = REFLER.map(p => `<option value="${p.k}">${p.ad}</option>`).
 $('rastHz').value = rastHz.toFixed(2);
 $('profilAc').checked = oku('koma.profil') !== '0';
 $('susGoster').checked = oku('koma.sus') !== '0';
+$('otoAkort').checked = oku('koma.otoAkort') !== '0';
 const ayrintiGoster = () => { for (const b of $('ayrinti').children) b.setAttribute('aria-pressed', b.dataset.v === ayrinti); };
 ayrintiGoster();
 
 function ahenkYaz() {
   const e = enYakinAhenk(rastHz);
   const okt = e.oktav ? ` (${Math.abs(e.oktav)} oktav ${e.oktav < 0 ? 'pes' : 'tiz'})` : '';
-  $('ahenkBilgi').textContent = `Şu anki Rast ${tr(rastHz, 2)} Hz: en yakın ahenk ${e.ahenk.ad}${okt}, ${isaretli(e.cent, 0)} cent.`;
+  $('ahenkBilgi').textContent = `Şu anki Rast ${tr(rastHz, 2)} Hz: en yakın ahenk ${e.ahenk.ad}${okt}, ${isaretli(e.cent, 0)} cent.` + (otoD ? ` Bu kayıt ${makam.ad} dizisine göre ${isaretli(otoD)} koma (${isaretli(otoD * KOMA_CENT, 0)} cent) ${otoD > 0 ? 'tiz' : 'pes'} bulundu ve akort buna göre ayarlandı (Rast ${tr(rastE(), 1)} Hz).` : '');
   return e;
 }
 function rastGuncelle(hz, not) {
@@ -486,6 +489,7 @@ $('sifirla').onclick = () => rastGuncelle(ahenk.rast, `${ahenk.ad} varsayılanı
 $('makam').onchange = () => { makam = MAKAMLAR.find(m => m.id === $('makam').value); sakla('koma.makam', makam.id); if (kar) yenidenHesapla(); };
 $('ayrinti').onclick = e => { const b = e.target.closest('button'); if (!b) return; ayrinti = b.dataset.v; sakla('koma.ayrinti', ayrinti); ayrintiGoster(); if (kar) yenidenHesapla(); };
 $('ref').onchange = () => { refP = REFLER.find(p => p.k === +$('ref').value); sakla('koma.ref', String(refP.k)); if (notlar.length) listeYaz(); };
+$('otoAkort').onchange = () => { sakla('koma.otoAkort', $('otoAkort').checked ? '1' : '0'); if (kar) yenidenHesapla(); };
 $('profilAc').onchange = () => { sakla('koma.profil', $('profilAc').checked ? '1' : '0'); if (kar) yenidenHesapla(); };
 $('carpma').checked = oku('koma.carpma') === '1';
 $('carpma').onchange = () => { sakla('koma.carpma', $('carpma').checked ? '1' : '0'); notaYenile(); };
@@ -839,7 +843,7 @@ function imlecYaz(t) {
   const d = prof ? prof.kay.f(t) : 0, kd = f.k - d, p = enYakinPerde(kd), sA = kd - p.k;
   let ad = p.ad, satir = `AEU'ya göre ${isaretli(sA)} koma`, sap = sA, yp = p;
   if (prof) { const en = prof.iz.reduce((b, z) => !b || Math.abs(z.pos - kd) < Math.abs(b.pos - kd) ? z : b, null); if (en && Math.abs(en.pos - kd) <= 2) { ad = en.perde.ad; yp = en.perde; sap = kd - en.pos; satir = `kendi perdene göre ${isaretli(sap)} · AEU ${p.ad}: ${isaretli(sA)} koma`; } }
-  const hz = kToHz(f.k, rastHz), bn = batiNota(hz);
+  const hz = kToHz(f.k, rastE()), bn = batiNota(hz);
   const q = notlar.find(q => t >= q.t0 && t <= q.t1), z = q && (q.suslemeler || []).find(z => t >= z.t0 && t <= z.t1);
   parca.push(`<b>${ad}</b>`, `<span class="${Math.abs(sap) <= 0.5 ? 'iyi' : 'kotu'}">${satir}</span>`, `<span>${yaziliAd(yp)} · ${tr(hz, 1)} Hz · ${bn.ad} ${isaretli(bn.cent, 0)}¢${f.tahmini ? ' · tahmini ip' : ''}${f.oktav ? ' · oktavı düzeltildi' : ''}</span>`);
   if (q) parca.push(`<span class="muted">nota: ${gor(q).perde.ad}${z ? ` · süsleme: ${susAdi(z)}` : ''}${q.titreme ? ' · titreme' : ''}</span>`);
@@ -985,18 +989,25 @@ async function isle() {
   kar = analizEt(x, sr, 440);
   const VW = alan.clientWidth; pxs = sonSure * 60 < VW ? VW / Math.max(sonSure, 0.5) : 60; genis.style.width = Math.ceil(sonSure * pxs + VW) + 'px'; alan.scrollLeft = VW / 2;
   yenidenHesapla();
-  durum(`${hamDosya.name} · ${sure(sonSure)} · ${notlar.filter(q => !q.susleme).length} nota.${kirpildi ? ' İlk 10 dakika analiz edildi.' : ''}${not}`);
+  durum(`${hamDosya.name} · ${sure(sonSure)} · ${notlar.filter(q => !q.susleme).length} nota.${otoD ? ` Akort ${makam.ad} dizisine göre ${isaretli(otoD)} koma ayarlandı.` : ""}${kirpildi ? ' İlk 10 dakika analiz edildi.' : ''}${not}`);
 }
 // kareler 440 referansıyla bir kez hesaplanır; Rast, makam ya da ayrıntı değişince yeniden notalanır
 function yenidenHesapla() {
   if (!kar) return;
   const kayd = 53 * Math.log2(440 / rastHz);
-  const r = notala(kar.map(f => ({ ...f, k: f.k == null ? null : f.k + kayd })), ayrinti, makam.dizi);
+  const hesapla = d => notala(kar.map(f => ({ ...f, k: f.k == null ? null : f.k + kayd - d })), ayrinti, makam.dizi);
+  let r = hesapla(0); otoD = 0;
+  // otomatik ince akort: Rast elle kalibre edilmediyse, notaları seçili makamın dizisine en iyi oturtan kaydırma
+  if ($('otoAkort').checked && makam.dizi && Math.abs(rastHz - ahenk.rast) < 0.05) {
+    const a = akortBul(r.notlar, makam.dizi);
+    if (a && Math.abs(a.d) >= 0.75 && a.skor > a.skor0 * 1.15) { otoD = a.d; r = hesapla(otoD); }
+  }
+  ahenkYaz();
   notlar = r.notlar; ip = r.ip;
   prof = $('profilAc').checked ? profilUygula(notlar, makam.dizi) : null;
   izCiz(ses.currentTime); diziYaz(); listeYaz();
   const enUzun = notlar.slice().sort((a, b) => (b.t1 - b.t0) - (a.t1 - a.t0))[0];
-  if (enUzun) { okumaYaz(gorK(enUzun), kToHz(enUzun.k, rastHz), gor(enUzun).perde); gosterK = null; cetvelCiz(); }
+  if (enUzun) { okumaYaz(gorK(enUzun), kToHz(enUzun.k, rastE()), gor(enUzun).perde); gosterK = null; cetvelCiz(); }
 }
 
 // ---------- icra edilen dizi ----------
@@ -1051,10 +1062,10 @@ function listeYaz() {
 $('liste').onclick = e => {
   const z = e.target.closest('td.zaman'); if (z) return git(+z.dataset.t, true);
   const b = e.target.closest('button'); if (!b) return;
-  rastAyarla(kToHz(notlar[+b.dataset.i].k, rastHz), refP);
+  rastAyarla(kToHz(notlar[+b.dataset.i].k, rastE()), refP);
 };
 $('kopyala').onclick = async () => {
-  const bas = [`Ahenk: ${ahenk.ad}, Rast = ${tr(rastHz, 2)} Hz, makam: ${makam.ad}, ayrıntı: ${ayrinti}`];
+  const bas = [`Ahenk: ${ahenk.ad}, Rast = ${tr(rastE(), 2)} Hz${otoD ? ` (otomatik akort ${isaretli(otoD)} koma)` : ''}, makam: ${makam.ad}, ayrıntı: ${ayrinti}`];
   if (prof) bas.push('İcra edilen dizi: ' + prof.dizi.map(p => `${p.perde.ad} ${p.k.toFixed(1)} (AEU ${p.aeuK}, ${p.n} nota${p.baglam.length ? '; ' + p.baglam.map(b => `→${b.hedef.ad} ${b.k.toFixed(1)} (${b.n})` ).join(', ') : ''})`).join(' | '));
   bas.push('zaman(sn)\tperde\tsapma_AEU(koma)\tkayma\tvibrato(Hz)\tvibrato_genlik(koma)\tsüre(sn)\tham_konum(koma)\tnot\tsüslemeler');
   const satir = bas.concat(notlar.map(q => { const v = gor(q); return [q.t0.toFixed(2), q.titreme ? `${v.perde.ad}↔${(prof ? q.titreme.perdeD : q.titreme.perde).ad}` : v.perde.ad, v.sapma.toFixed(2), prof ? q.kayma.toFixed(2) : '', q.vib ? q.vib.hz.toFixed(1) : '', q.vib ? q.vib.genlik.toFixed(1) : '', (q.t1 - q.t0).toFixed(2), q.k.toFixed(2), [q.gecis ? 'geçiş notası' : '', q.supheli ? 'şüpheli' : '', q.susleme ? 'süsleme' : '', q.titreme ? 'titreme×' + q.titreme.n + (prof && q.titreme.merkez ? ' (' + q.titreme.merkez.perde.ad + ' titreşimi)' : '') : '', q.kuyruk ? 'kuyruk' : '', q.oktavDuz ? 'oktav' : '', q.hedef ? '→' + q.hedef.ad : ''].filter(Boolean).join(','), susMetni(q)].join('\t'); })).join('\n');
@@ -1097,34 +1108,49 @@ const USULLER = [
   { id: 'duyek', ad: 'Düyek · 8/8', ust: 8, alt: 8, L: 16, grup: [4, 4, 4, 4] },
   { id: 'aksak', ad: 'Aksak · 9/8', ust: 9, alt: 8, L: 18, grup: [4, 4, 4, 6] },
   { id: 'curcuna', ad: 'Curcuna · 10/8', ust: 10, alt: 8, L: 20, grup: [6, 4, 4, 6] },
+  { id: 'senginsemai', ad: 'Sengin Semâî · 6/4', ust: 6, alt: 4, L: 24, bolum: [12, 12] },
+  { id: 'agirduyek', ad: 'Ağır Düyek · 8/4', ust: 8, alt: 4, L: 32, bolum: [16, 16] },
+  { id: 'fahte', ad: 'Fahte · 20/4', ust: 20, alt: 4, L: 80, bolum: [16, 16, 16, 16, 16] },
+  { id: 'cenber', ad: 'Çenber · 24/4', ust: 24, alt: 4, L: 96, bolum: [16, 16, 16, 16, 16, 16] },
+  { id: 'devrikebir', ad: 'Devr-i Kebîr · 28/4', ust: 28, alt: 4, L: 112, bolum: [24, 16, 16, 24, 16, 16] },
+  { id: 'muhammes', ad: 'Muhammes · 32/4', ust: 32, alt: 4, L: 128, bolum: [16, 16, 16, 16, 16, 16, 16, 16] },
+  { id: 'hafif', ad: 'Hafif · 32/4', ust: 32, alt: 4, L: 128, bolum: [16, 16, 16, 16, 16, 16, 16, 16] },
 ];
+// büyük usullerin ölçüsü bölümlere ayrılır (kesik çizgi); satır bu bölümlerin arasında kırılabilir
 const usulBul = id => USULLER.find(u => u.id === id) || USULLER[0];
 // kayıttan otomatik eser: notalar en yakın süreye yuvarlanır, boşluklar es olur
+// notada makam dizisine yakın (≤3 koma) düşen dizi dışı perdeler (çoğu zaman süslemeli, kaygan geçişler)
+// dizideki perdeye yazılır; böylece Dik Mâhur, Dik Acem gibi gereksiz arıza işaretleri çıkmaz. İz ekranı aynen kalır.
+function notaPerde(q) {
+  const p = gor(q).perde, dz = makam && makam.dizi;
+  if (!dz || !dz.length) return p.k;
+  const S = new Set(dz.map(d => ((d % 53) + 53) % 53)), m = k => ((Math.round(k) % 53) + 53) % 53;
+  if (S.has(m(p.k))) return p.k;
+  const x = gorK(q); let en = null;
+  for (const t of TUM) if (S.has(m(t.k)) && Number.isInteger(t.k) && (!en || Math.abs(t.k - x) < Math.abs(en.k - x))) en = t;
+  return en && Math.abs(en.k - x) <= 3 ? en.k : p.k;
+}
 function otoEser() {
   const bpm = tempoGuncelle(), on6 = 60 / bpm / 4;
   const ana = notlar.filter(q => !q.susleme || q.gecis || q.pasaj).slice().sort((a, b) => a.t0 - b.t0);
   if (!ana.length) return null;
-  const sifir = ana[0].t0;
-  const kon = t => { const u = (t - sifir) / on6, u8 = 2 * Math.round(u / 2); return Math.abs(u - u8) < 0.6 ? u8 : Math.round(u); };
-  const ol = []; let son = 0;
-  for (const q of ana) {
-    const b = Math.max(kon(q.t0), son);
+  // süreler yerel tempoya göre yuvarlanır: her notanın bir sonrakine kadarki aralığı, çevresindeki notaların medyanı
+  // (yaklaşık bir sekizlik) ile ölçülür ve en yakın nota değerine çevrilir. Böylece serbest çalınan yerlerde kayma birikmez.
+  const DEG = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32], yuvarla = x => DEG.reduce((b, v) => Math.abs(Math.log(v / Math.max(x, 0.3))) < Math.abs(Math.log(b / Math.max(x, 0.3))) ? v : b);
+  const eG = 60 / bpm / 2, n = ana.length;
+  const ioi = ana.map((q, i) => i < n - 1 ? ana[i + 1].t0 - q.t0 : q.t1 - q.t0);
+  const yerel = i => { const v = []; for (let j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++) if (ioi[j] > 0.35 * eG && ioi[j] < 3 * eG) v.push(ioi[j]); v.sort((a, b) => a - b); const m = v.length >= 4 ? v[v.length >> 1] : eG; return Math.min(1.6 * eG, Math.max(0.6 * eG, m)); };
+  const olay = [], harita = new Map();
+  ana.forEach((q, i) => {
+    const e = yerel(i), sesSure = (i < n - 1 ? Math.min(q.t1, ana[i + 1].t0) : q.t1) - q.t0, bosluk = ioi[i] - sesSure;
     const sus = !$('carpma').checked ? [] : (q.suslemeler || []).filter(z => z.t1 <= q.c0 + 0.02 && !z.titreme && !z.supheli).map(z => ((prof && z.perdeD) ? z.perdeD : z.perde).k);
-    ol.push({ q, b, k: gor(q).perde.k, tr: !!q.titreme, sus });
-    son = b + 1;
-  }
-  for (let i = 0; i < ol.length; i++) { // ney sesi bağlıdır: sonraki notaya kadar; gerçek boşlukta es
-    const o = ol[i], n = ol[i + 1];
-    let e = Math.max(o.b + 1, kon(o.q.t1));
-    if (n && (e > n.b || n.q.t0 - o.q.t1 < 0.15 || n.b - e <= 1)) e = n.b;
-    o.e = e;
-  }
-  const olay = [], harita = new Map(); let pos = 0;
-  for (const o of ol) {
-    if (o.b > pos) olay.push({ es: true, u: o.b - pos });
-    const ev = { k: o.k, u: o.e - o.b, tr: o.tr, sus: o.sus, t0: o.q.t0, t1: o.q.t1 };
-    olay.push(ev); harita.set(o.q, ev); pos = o.e;
-  }
+    let u, es = 0;
+    if (i < n - 1 && bosluk > 0.15 && bosluk > 0.5 * e) { u = yuvarla(2 * sesSure / e); es = yuvarla(2 * bosluk / e); }
+    else u = yuvarla(2 * (i < n - 1 ? ioi[i] : sesSure) / e);
+    const ev = { k: notaPerde(q), u, tr: !!q.titreme, sus, t0: q.t0, t1: q.t1 };
+    olay.push(ev); harita.set(q, ev);
+    if (es) olay.push({ es: true, u: es });
+  });
   const ad = (hamDosya && hamDosya.name || 'Kayıt').replace(/\.[^.]+$/, '');
   return { ad, bpm, usul: 'serbest', kay: 0, olay, harita };
 }
@@ -1139,53 +1165,66 @@ function bol(bas, uz, U) {
   }
   return out;
 }
-const arizaOlcu = (x, onceki) => x.a ? (onceki === x.a ? null : x.a) : (onceki ? 'n' : null);
-const arizaSerbest = (x, onceki) => x.a ? x.a : (onceki ? 'n' : null); // ölçü çizgisi yoksa her arızalı nota işaretini taşır
+// donanım: makamın anahtar yanındaki arızaları; harf → koma
+const donanimHarita = id => { const h = {}; for (const [n, a] of (DONANIM[id] || [])) h[ADIM_HARF[n]] = a; return h; };
+const arizaOlcu = (x, onceki, taban) => { const g = onceki ?? taban; return x.a === g ? null : (x.a || 'n'); };
+// ölçü çizgisi yoksa: donanımdan sapan her nota işaretini taşır; donanıma dönen nota (bir önceki sapmışsa) bunu gösterir
+const arizaSerbest = (x, onceki, taban) => x.a !== taban ? (x.a || 'n') : (onceki !== undefined && onceki !== taban ? (x.a || 'n') : null);
 // eseri ölçülere (usulsüzse görünmez 16'lık bölümlere) yerleştirir
 function yerlestir(E) {
   const U = usulBul(E.usul), L = U.L, olculu = U.id !== 'serbest', arz = olculu ? arizaOlcu : arizaSerbest;
+  const don = donanimHarita(E.makam || makam.id), taban = x => don[x.s] || 0;
   const pos0 = olculu && E.kay ? L - E.kay : 0;
   let pos = pos0; const yer = E.olay.map(o => { const r = { o, b: pos, e: pos + o.u }; pos += o.u; return r; });
+  const bolumler = olculu && U.bolum ? U.bolum : [L];
   const bitis = pos, olcular = []; let i = 0, gorulen = {};
   for (let m = 0; m * L < bitis; m++) {
-    const m0 = m * L, m1 = m0 + L, liste = []; liste.m0 = m0;
     if (olculu) gorulen = {};
-    const esYaz = (bas, uz, o) => { let j = 0; for (const [d, tip, nok] of bol(bas - m0, uz, U)) { liste.push({ es: true, b: bas, d, tip, nok, o, ilk: j++ === 0 }); bas += d; } };
-    let t = m === 0 ? pos0 : m0;
-    while (t < m1) {
-      while (i < yer.length && yer[i].e <= t) i++;
-      const y = yer[i];
-      if (!y) { if (olculu) esYaz(t, m1 - t, null); break; }
-      const o = y.o, sonu = Math.min(y.e, m1), ilk = t === y.b, sonP = sonu === y.e;
-      if (o.es) { esYaz(t, sonu - t, o); t = sonu; continue; }
-      const p = perdeK(o.k), x = yazili(p), anahtar = x.s + x.o;
-      const sus = ilk ? (o.sus || []).map(k => { const zp = perdeK(k), z = yazili(zp), zk = z.s + z.o, ar = arz(z, gorulen[zk]); gorulen[zk] = z.a; return { x: z, ar, p: zp }; }) : [];
-      const dilim = bol(t - m0, sonu - t, U);
-      let u = t;
-      dilim.forEach(([d, tip, nok], j) => {
-        const bastan = ilk && j === 0, sona = sonP && j === dilim.length - 1;
-        const ar = bastan ? arz(x, gorulen[anahtar]) : null;
-        gorulen[anahtar] = x.a;
-        liste.push({ b: u, d, tip, nok, x, p, ar, tieBas: !sona, tieSon: !bastan, ilk: bastan, sus: bastan ? sus : [], o });
-        u += d;
-      });
-      t = sonu;
-    }
-    olcular.push(liste);
+    let b0 = m * L;
+    bolumler.forEach((bl, bi) => {
+      const m0 = b0, m1 = b0 + bl; b0 = m1;
+      if (m1 <= pos0) return;
+      const liste = []; liste.m0 = m0; liste.usulNo = m; liste.bolumNo = bi; liste.ic = bi < bolumler.length - 1;
+      const esYaz = (bas, uz, o) => { let j = 0; for (const [d, tip, nok] of bol(bas - m0, uz, U)) { liste.push({ es: true, b: bas, d, tip, nok, o, ilk: j++ === 0 }); bas += d; } };
+      let t = Math.max(m0, pos0);
+      liste.ilkBolum = bi === 0 || t > m0;
+      while (t < m1) {
+        while (i < yer.length && yer[i].e <= t) i++;
+        const y = yer[i];
+        if (!y) { if (olculu) esYaz(t, m1 - t, null); break; }
+        const o = y.o, sonu = Math.min(y.e, m1), ilk = t === y.b, sonP = sonu === y.e;
+        if (o.es) { esYaz(t, sonu - t, o); t = sonu; continue; }
+        const p = perdeK(o.k), x = yazili(p), anahtar = x.s + x.o;
+        const sus = ilk ? (o.sus || []).map(k => { const zp = perdeK(k), z = yazili(zp), zk = z.s + z.o, ar = arz(z, gorulen[zk], taban(z)); gorulen[zk] = z.a; return { x: z, ar, p: zp }; }) : [];
+        const dilim = bol(t - m0, sonu - t, U);
+        let u = t;
+        dilim.forEach(([d, tip, nok], j) => {
+          const bastan = ilk && j === 0, sona = sonP && j === dilim.length - 1;
+          const ar = bastan ? arz(x, gorulen[anahtar], taban(x)) : null;
+          gorulen[anahtar] = x.a;
+          liste.push({ b: u, d, tip, nok, x, p, ar, tieBas: !sona, tieSon: !bastan, ilk: bastan, sus: bastan ? sus : [], o });
+          u += d;
+        });
+        t = sonu;
+      }
+      if (liste.length) olcular.push(liste);
+    });
   }
-  return { ad: E.ad, bpm: E.bpm, usul: E.usul, kay: E.kay || 0, U, olculu, olcular, olay: E.olay, adlar: E.adlar !== false };
+  return { ad: E.ad, bpm: E.bpm, usul: E.usul, kay: E.kay || 0, U, olculu, olcular, olay: E.olay, adlar: E.adlar !== false, don: DONANIM[E.makam || makam.id] || [] };
 }
 function musicxmlUret() {
   const N = NN; if (!N) return null;
   const { bpm, ad, U, olculu } = N;
-  const yari = Math.round(12 * Math.log2(rastHz / 392)); // ahenk: yazılı Rast (Sol4) → çalınan Rast
+  const yari = Math.round(12 * Math.log2(rastE() / 392)); // ahenk: yazılı Rast (Sol4) → çalınan Rast
   const okt = Math.floor(yari / 12), kro = yari - 12 * okt, DIA = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
   const pitchXml = x => `<pitch><step>${x.s}</step>${x.a ? `<alter>${x.alter}</alter>` : ''}<octave>${x.o}</octave></pitch>`;
   const arXml = ar => ar == null ? '' : ar === 'n' ? '<accidental>natural</accidental>' : `<accidental smufl="${SMUFL_ARIZA[ar]}">other</accidental>`;
   const ust = olculu ? U.ust : 4, altD = olculu ? U.alt : 4;
-  const xml = N.olcular.map((liste, m) => {
+  const gruplar = []; for (const l of N.olcular) { const g = gruplar[gruplar.length - 1]; if (g && g.no === l.usulNo) g.liste.push(...l); else gruplar.push({ no: l.usulNo, liste: [...l] }); }
+  const keyXml = N.don.length ? N.don.map(([n, a]) => `<key-step>${ADIM_HARF[n]}</key-step><key-alter>${+(a * 1200 / 53 / 100).toFixed(4)}</key-alter><key-accidental smufl="${SMUFL_ARIZA[a]}">other</key-accidental>`).join('') : '<fifths>0</fifths>';
+  const xml = gruplar.map(({ liste }, m) => {
     const parca = [];
-    if (m === 0) parca.push(`<attributes><divisions>4</divisions><key><fifths>0</fifths></key><time${olculu ? '' : ' print-object="no"'}><beats>${ust}</beats><beat-type>${altD}</beat-type></time><clef><sign>G</sign><line>2</line></clef>${yari ? `<transpose><diatonic>${DIA[kro] + 7 * okt}</diatonic><chromatic>${kro + 12 * okt}</chromatic></transpose>` : ''}</attributes>`,
+    if (m === 0) parca.push(`<attributes><divisions>4</divisions><key>${keyXml}</key><time${olculu ? '' : ' print-object="no"'}><beats>${ust}</beats><beat-type>${altD}</beat-type></time><clef><sign>G</sign><line>2</line></clef>${yari ? `<transpose><diatonic>${DIA[kro] + 7 * okt}</diatonic><chromatic>${kro + 12 * okt}</chromatic></transpose>` : ''}</attributes>`,
       `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`,
       `<direction placement="above"><direction-type><words>${xe(`${olculu ? U.ad.split(' · ')[0] + ' · ' : ''}${makam.ad} · ${ahenk.ad} ahenk · AEU`)}</words></direction-type></direction>`);
     for (const it of liste) {
@@ -1195,11 +1234,11 @@ function musicxmlUret() {
       const nt = [...tie.map(k => `<tied type="${k}"/>`), ...(it.ilk && it.o.tr ? ['<ornaments><trill-mark/></ornaments>'] : [])];
       parca.push(`<note>${pitchXml(it.x)}<duration>${it.d}</duration>${tie.map(k => `<tie type="${k}"/>`).join('')}<voice>1</voice><type>${it.tip}</type>${it.nok ? '<dot/>' : ''}${arXml(it.ar)}${nt.length ? `<notations>${nt.join('')}</notations>` : ''}${it.ilk ? `<lyric><text>${xe(it.p.ad)}</text></lyric>` : ''}</note>`);
     }
-    if (!olculu && m < N.olcular.length - 1) parca.push('<barline location="right"><bar-style>none</bar-style></barline>');
+    if (!olculu && m < gruplar.length - 1) parca.push('<barline location="right"><bar-style>none</bar-style></barline>');
     return `<measure number="${olculu && N.kay ? m : m + 1}"${olculu && N.kay && m === 0 ? ' implicit="yes"' : ''}>${parca.join('')}</measure>`;
   });
   return {
-    ad, olcu: N.olcular.length, nota: N.olay.filter(o => !o.es).length, bpm,
+    ad, olcu: gruplar.length, nota: N.olay.filter(o => !o.es).length, bpm,
     xml: `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
 <score-partwise version="4.0"><work><work-title>${xe(ad)}</work-title></work><identification><encoding><software>Koma Ölçer</software><encoding-description>AEU 53 koma; alter yarım ses cinsinden (1 koma = 0,2264)</encoding-description></encoding></identification><part-list><score-part id="P1"><part-name>${xe(makam.ad)}</part-name></score-part></part-list><part id="P1">
@@ -1241,7 +1280,8 @@ function yer(it) {
   return w;
 }
 function dizgi(N, W, s) {
-  const SOL = 5.2 * s, ILK = N.olculu ? (5.2 + 1.2 * Math.max(rakam(N.U.ust).length, rakam(N.U.alt).length) + 1.6) * s : SOL, sistemler = [];
+  const DON = N.don.length ? N.don.length * 1.4 + 0.6 : 0;
+  const SOL = (5.2 + DON) * s, ILK = N.olculu ? (5.2 + DON + 1.2 * Math.max(rakam(N.U.ust).length, rakam(N.U.alt).length) + 1.6) * s : SOL, sistemler = [];
   let cur = null;
   N.olcular.forEach((ol, mi) => {
     const dogal = (ol.reduce((u, it) => u + yer(it), 0) + 1.6) * s;
@@ -1291,12 +1331,18 @@ function sistemCiz(g, N, sy, si, top, s, R, ops = {}) {
   g.strokeStyle = R.cizgi; g.lineWidth = Math.max(1, 0.13 * s);
   for (let i = 0; i < 5; i++) { const Y = Math.round(y(30 + 2 * i)) + 0.5; g.beginPath(); g.moveTo(L, Y); g.lineTo(Rr, Y); g.stroke(); }
   g.fillStyle = R.ink; g.font = `${4 * s}px KomaNota`; g.fillText(GLIF.anahtar, L + 0.6 * s, y(32));
-  if (si === 0 && N.olculu) { g.fillText(rakam(N.U.ust), L + 4.6 * s, y(36)); g.fillText(rakam(N.U.alt), L + 4.6 * s, y(32)); }
-  if (N.olculu) { g.font = `${Math.max(9, 1.2 * s)}px Rubik, sans-serif`; g.fillStyle = R.soluk; g.fillText(String(sy.olcular[0].mi + (N.kay ? 0 : 1) || ''), L + 0.3 * s, ustCizgi - 1.2 * s); }
+  // donanım: anahtarın yanında makamın arızaları
+  const DON_YER = { 1: { B: 34, E: 37, A: 33, D: 36, G: 32, C: 35, F: 31 }, '-1': { B: 34, E: 37, A: 33, D: 36, G: 32, C: 35, F: 31 } };
+  N.don.forEach(([n, a], i) => { const h = ADIM_HARF[n], yer = a < 0 ? DON_YER['-1'][h] : ({ F: 38, C: 35, G: 39, D: 36, A: 33, E: 37, B: 34 })[h]; g.fillText(arGlif(a), L + (4.4 + 1.4 * i) * s, y(yer)); });
+  const DONW = N.don.length ? N.don.length * 1.4 + 0.6 : 0;
+  if (si === 0 && N.olculu) { g.fillText(rakam(N.U.ust), L + (4.6 + DONW) * s, y(36)); g.fillText(rakam(N.U.alt), L + (4.6 + DONW) * s, y(32)); }
+  if (N.olculu && sy.olcular[0].ol.bolumNo === 0) { const no = sy.olcular[0].ol.usulNo + (N.kay ? 0 : 1); if (no) { g.font = `${Math.max(9, 1.2 * s)}px Rubik, sans-serif`; g.fillStyle = R.soluk; g.fillText(String(no), L + 0.3 * s, ustCizgi - 1.2 * s); } }
   sy.olcular.forEach((m, j) => {
     const son = ops.sonSistem && j === sy.olcular.length - 1;
     if (!N.olculu && !son) return;
-    g.fillStyle = R.ink; g.fillRect(m.x1 - (son ? 0.6 * s : 0.08 * s), y(38), son ? 0.5 * s : Math.max(1, 0.16 * s), 4 * s);
+    g.fillStyle = R.ink;
+    if (!son && m.ol.ic) { for (let yy = y(38); yy < y(30); yy += 0.9 * s) g.fillRect(m.x1 - 0.06 * s, yy, Math.max(1, 0.13 * s), 0.5 * s); return; } // usulün iç bölümü: kesik çizgi
+    g.fillRect(m.x1 - (son ? 0.6 * s : 0.08 * s), y(38), son ? 0.5 * s : Math.max(1, 0.16 * s), 4 * s);
     if (son) g.fillRect(m.x1 - 1.1 * s, y(38), Math.max(1, 0.16 * s), 4 * s);
   });
   if (si === 0 && ops.tempo) {
@@ -1610,7 +1656,7 @@ function zipYap(dosyalar) {
   return new Blob([...yerel, ...merkez, new Uint8Array(son.buffer)]);
 }
 const dosyaAdi = s => s.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Kayit';
-function mxBilgi(ek) { if (!NN) return; const n = NN.olay.filter(o => !o.es).length; $('mxBilgi').textContent = `${duzenli ? 'Düzenlediğin nota' : 'Kayıttan çıkarılan nota'}: ${n} nota${NN.olculu ? `, ${NN.olcular.length} ölçü (${NN.U.ad})` : ', usulsüz'}, dakikada ${NN.bpm} vuruş. Süreler en yakın nota değerine (en kısa onaltılık) yuvarlanır; usulü, süreleri ve perdeleri düzenleyicide değiştirebilirsin. ${ek || ''}`; }
+function mxBilgi(ek) { if (!NN) return; const n = NN.olay.filter(o => !o.es).length; $('mxBilgi').textContent = `${duzenli ? 'Düzenlediğin nota' : 'Kayıttan çıkarılan nota'}: ${n} nota${NN.olculu ? `, ${new Set(NN.olcular.map(l => l.usulNo)).size} ölçü (${NN.U.ad})` : ', usulsüz'}, dakikada ${NN.bpm} vuruş. Süreler en yakın nota değerine (en kısa onaltılık) yuvarlanır; usulü, süreleri ve perdeleri düzenleyicide değiştirebilirsin. ${ek || ''}`; }
 let indirici = null;
 $('mxIndir').onclick = async () => {
   const r = musicxmlUret(); if (!r || !indirici) return;
@@ -1643,11 +1689,11 @@ $('tpNey').value = oku('koma.tpNey') || 'kiz';
 $('tpInce').value = oku('koma.tpInce') || '0';
 function tpHesap() {
   const ney = AHENKLER.find(a => a.id === $('tpNey').value), hedef = ney.rast * Math.pow(2, (+$('tpInce').value || 0) / 1200);
-  const tam = 1200 * Math.log2(hedef / rastHz), yakin = tam - 1200 * Math.round(tam / 1200);
+  const tam = 1200 * Math.log2(hedef / rastE()), yakin = tam - 1200 * Math.round(tam / 1200);
   if (tpOkt == null) tpOkt = 0;
   for (const b of $('tpOktav').children) b.setAttribute('aria-pressed', +b.dataset.v === tpOkt);
   const cent = yakin + 1200 * tpOkt;
-  $('tpOzet').innerHTML = `Kaydın Rast'ı ${tr(rastHz, 1)} Hz → neyinin Rast'ı ${tr(hedef, 1)} Hz: kayıt <b>${isaretli(cent, 0)} cent</b> (${isaretli(cent / KOMA_CENT, 1)} koma) ${cent >= 0 ? 'tizleşir' : 'pesleşir'}.`;
+  $('tpOzet').innerHTML = `Kaydın Rast'ı ${tr(rastE(), 1)} Hz → neyinin Rast'ı ${tr(hedef, 1)} Hz: kayıt <b>${isaretli(cent, 0)} cent</b> (${isaretli(cent / KOMA_CENT, 1)} koma) ${cent >= 0 ? 'tizleşir' : 'pesleşir'}.`;
   return cent;
 }
 function tpSifirla() { tpAcik = false; tpVeri = null; $('tpMp3').hidden = true; if (tpUrl) { URL.revokeObjectURL(tpUrl); tpUrl = null; } $('tpAc').textContent = 'Transpoze et'; $('tpDurum').textContent = ''; tpHesap(); }
@@ -1762,7 +1808,7 @@ function guncelle(t) {
     const q = notlar[i], v = gor(q);
     const anSus = (q.suslemeler || []).find(z => t >= z.t0 && t <= z.t1);
     const ek = [anSus ? `süsleme: ${susAdi(anSus)}` : '', q.titreme ? (prof && q.titreme.merkez ? `${q.titreme.merkez.perde.ad} titreşimi` : `titreme ↔ ${(prof ? q.titreme.perdeD : q.titreme.perde).ad}`) : '', q.vib ? `vibrato ${tr(q.vib.hz, 1)} Hz ±${tr(q.vib.genlik, 1)}` : '', prof && q.kendi != null ? `kendi perdesinden ${isaretli(q.kendi)}` : '', q.supheli ? 'şüpheli' : ''].filter(Boolean).join(' · ');
-    okumaYaz(gorK(q), kToHz(q.k, rastHz), v.perde, ek); cetvelCiz();
+    okumaYaz(gorK(q), kToHz(q.k, rastE()), v.perde, ek); cetvelCiz();
     $('anlik').textContent = `${v.perde.ad} ${isaretli(v.sapma)}`;
   }
   if (i !== sonSatir) {

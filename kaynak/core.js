@@ -305,14 +305,18 @@ function sonIsle(segs) {
   }
   // 2) oktav sıçraması: kısa (<0,4 sn) bir parça, çevresindeki (±5 sn) uzun notaların medyanından 45 komadan uzaksa oktav kaydır, olmazsa at
   const uzunlar = out.filter(s => s.t1 - s.t0 >= 0.25);
+  // icranın genel aralığı (süreye göre %2–%98); bunun dışına düşen uzun notalar da oktav hatası olabilir (ör. cümle sonu)
+  const agir = out.map(s => ({ k: s.k, w: s.t1 - s.t0 })).sort((a, b) => a.k - b.k), top = agir.reduce((u, a) => u + a.w, 0);
+  const yuzde = p => { let acc = 0; for (const a of agir) { acc += a.w; if (acc >= p * top) return a.k; } return agir.length ? agir[agir.length - 1].k : 0; };
+  const altS = yuzde(0.02) - 8, ustS = yuzde(0.98) + 8;
   out = out.filter(s => {
     const komsu = uzunlar.filter(u => u !== s && Math.abs(u.t0 - s.t0) < 5).map(u => u.k);
     if (komsu.length < 2) return true;
     const m = medyan(komsu);
-    if (Math.abs(s.k - m) <= 45 || s.t1 - s.t0 >= 0.4) return true;
+    if (Math.abs(s.k - m) <= 45 || (s.t1 - s.t0 >= 0.4 && s.k >= altS && s.k <= ustS)) return true;
     let best = s.k;
     for (const c of [-2, -1, 1, 2]) if (Math.abs(s.k + 53 * c - m) < Math.abs(best - m)) best = s.k + 53 * c;
-    if (Math.abs(best - m) > 30) return false;
+    if (Math.abs(best - m) > 30) return s.t1 - s.t0 >= 0.4;
     s.oktavKay = Math.round((best - s.k) / 53) * 53; s.k = best; s.oktavDuz = true; return true;
   });
   // 2b) geçiş: iki komşu nota arasında, perdesi ikisinin arasında kalan kısa (<0,15 sn) parça ayrı nota değil kaydırmadır; komşulara paylaştır
@@ -400,6 +404,28 @@ function sivriTorpule(ip, w) {
     a = b;
   }
   return out;
+}
+// Kaydın makam dizisine göre ince akort kayması (koma): notaların süreye göre ağırlıklı dağılımını dizinin perdelerine
+// en iyi oturtan kaydırma. Ahenk seçilip kalibre edilmediyse kayıt birkaç koma tiz ya da pes olabilir.
+// Makamların AEU donanımı (anahtar yanındaki arızalar): [yazılı nota, arıza koma]
+const DONANIM = {
+  acemasiran: [['Si', -5]], acemkurdi: [['Si', -5]], kurdi: [['Si', -5]], nihavend: [['Si', -5], ['Mi', -5]],
+  kurdilihicazkar: [['Si', -5], ['Mi', -5], ['La', -5]], arazbar: [['Si', -1], ['Mi', -4], ['Fa', 4]], karcigar: [['Si', -1], ['Mi', -4], ['Fa', 4]],
+  rast: [['Si', -1], ['Fa', 4]], ussak: [['Si', -1]], bayati: [['Si', -1]], neva: [['Si', -1]], tahir: [['Si', -1]], saba: [['Si', -1]],
+  huseyni: [['Si', -1], ['Fa', 4]], muhayyer: [['Si', -1], ['Fa', 4]], segah: [['Si', -1], ['Fa', 4]],
+  huzzam: [['Si', -1], ['Mi', -4], ['Fa', 4]], suzinak: [['Si', -1], ['Mi', -4], ['Fa', 4]], hicazkar: [['Si', -1], ['Mi', -4], ['La', -4], ['Fa', 4]],
+  hicaz: [['Si', -4], ['Do', 4], ['Fa', 4]], uzzal: [['Si', -4], ['Do', 4], ['Fa', 4]], humayun: [['Si', -4], ['Do', 4]],
+  zirgulelihicaz: [['Si', -4], ['Do', 4], ['Fa', 1]], nikriz: [['Si', -4], ['Do', 4]], neveser: [['Si', -4], ['Mi', -4], ['Do', 4], ['Fa', 4]],
+  sultaniyegah: [['Si', -4], ['Do', 4]], seddiaraban: [['Si', -4], ['Mi', -4], ['Do', 4], ['Fa', 4]], mahur: [['Fa', 5]],
+};
+function akortBul(notlar, dizi) {
+  const ns = notlar.filter(q => !q.titreme && !q.supheli && q.t1 - q.t0 >= 0.12);
+  if (!dizi || ns.length < 8) return null;
+  const g = diziIzgara(dizi);
+  const skor = d => { let s = 0, w = 0; for (const q of ns) { const k = q.k - d, m = enYakin(g, k), dur = q.t1 - q.t0; s += dur * Math.exp(-((k - m) ** 2) / 1.28); w += dur; } return s / w; };
+  let en = { d: 0, s: skor(0) }; const s0 = en.s;
+  for (let d = -6; d <= 6.001; d += 0.25) { const v = skor(d) - 0.004 * Math.abs(d); if (v > en.s) en = { d, s: v }; }
+  return { d: en.d, skor: en.s, skor0: s0 };
 }
 function notala(kareler, ayrinti = 'orta', dizi = null) {
   const P = AYRINTI[ayrinti] || AYRINTI.orta, n = kareler.length;
@@ -792,7 +818,7 @@ function yaziliAd(p) {
   return p.nota + notaOkt + (p.ariza ? ' ' + ARIZA[p.ariza] : '');
 }
 
-if (typeof module !== 'undefined') module.exports = { sivriTorpule, anaNotalar, sonIsle, yaziliKonum, yinAdaylar, KOMA_CENT, PERDELER, TUM, AHENKLER, hzToK, kToHz, enYakinPerde, batiNota, yin, seyrelt, analizEt, yumusat, segmentle, yaziliAd, medyan, sonIsle, MAKAMLAR, kaymaTahmin, kaymaUygula, diziIzgara, notala, akortProfili, profilUygula, AYRINTI };
+if (typeof module !== 'undefined') module.exports = { akortBul, DONANIM, sivriTorpule, anaNotalar, sonIsle, yaziliKonum, yinAdaylar, KOMA_CENT, PERDELER, TUM, AHENKLER, hzToK, kToHz, enYakinPerde, batiNota, yin, seyrelt, analizEt, yumusat, segmentle, yaziliAd, medyan, sonIsle, MAKAMLAR, kaymaTahmin, kaymaUygula, diziIzgara, notala, akortProfili, profilUygula, AYRINTI };
 
 // En yakın ahenk: kalibre edilen Rast frekansına göre (oktav farkı ve cent)
 function enYakinAhenk(rastHz) {
