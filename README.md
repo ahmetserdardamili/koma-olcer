@@ -17,6 +17,10 @@ Ney ve ses kayıtlarını Türk müziğinin **AEU 53 komalık** sisteminde perde
 
 `index.html` tek dosyadır; GitHub Pages'te ya da herhangi bir statik sunucuda çalışır. Canlı dinleme için sayfanın HTTPS üzerinden açılması gerekir.
 
+## Android uygulaması
+
+[KomaOlcer.apk](https://github.com/ahmetserdardamili/koma-olcer/releases/download/android/KomaOlcer.apk) dosyasını telefonda indirip açın (Android 10 ve üstü). Sayfa uygulamanın içinde gelir; kayıt ve analiz internetsiz de çalışır. PDF, MusicXML ve MP3 dosyaları İndirilenler › Koma Ölçer klasörüne kaydedilir. Kabuğun kaynağı `android/` klasöründe; `index.html` her değiştiğinde GitHub Actions APK'yı yeniden derler.
+
 ## Geliştirme
 
 ```

@@ -76,6 +76,7 @@ input[type=file]{display:none}
       </div>
       <div class="ayar"><label>Rast'ın duyulan frekansı (Hz) <input id="rastHz" type="number" step="0.01" min="40" max="2000" inputmode="decimal"></label><button id="sifirla">Ahenk varsayılanına dön</button></div>
       <p class="muted" id="ahenkBilgi"></p>
+      <p class="muted kucukYazi" id="apkSatir" hidden>Android telefon için uygulama: <a href="https://github.com/ahmetserdardamili/koma-olcer/releases/download/android/KomaOlcer.apk">KomaOlcer.apk indir</a></p>
     </div>
   </details>
   <div id="durum" class="muted">Bir ses kaydı yükle. Ney, ses ya da herhangi bir tek sesli çalgı olabilir.</div>
@@ -876,6 +877,7 @@ $('canli').onclick = async () => {
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('yok');
     akis = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    window.KomaAndroid?.ekranAcik?.(true); // uygulamada kayıt sürerken ekran kararmasın
   } catch (e) { durum('Bu görünümde mikrofon kullanılamıyor (sayfa korumalı bir çerçevede açılıyor). Telefonunla kaydedip "Kayıt yükle" ile analiz et.'); return; }
   ses.pause();
   ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -907,7 +909,7 @@ $('canli').onclick = async () => {
   requestAnimationFrame(dongu);
 };
 function canliDurdur() {
-  canliAcik = false; akis?.getTracks().forEach(t => t.stop()); ac?.close();
+  canliAcik = false; akis?.getTracks().forEach(t => t.stop()); ac?.close(); window.KomaAndroid?.ekranAcik?.(false);
   $('canli').textContent = 'Canlı dinle'; $('kalibre').hidden = true; $('izBaslik').textContent = 'Perde izi'; $('zoom').hidden = !kar;
   durum('Durduruldu.'); izCiz(ses.currentTime);
 }
@@ -1673,7 +1675,15 @@ $('mxKopyala').onclick = async () => {
 $('pdfIndir').onclick = () => pdfKaydet($('pdfIndir'));
 // Claude içinde indirme izni üzerinden; bağımsız sitede (ör. GitHub Pages) tarayıcının kendi indirmesiyle
 const bagimsiz = !(window.claude && window.claude.use);
+if (bagimsiz && !window.KomaAndroid) $('apkSatir').hidden = false;
 const tarayiciIndir = { save: async ({ filename, data }) => {
+  if (window.KomaAndroid) { // Android uygulaması: dosya telefonun İndirilenler klasörüne yazılır ve açılır
+    const blob = data instanceof Blob ? data : new Blob([data]);
+    const b64 = await new Promise((ok, hata) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = hata; r.readAsDataURL(blob); });
+    const s = window.KomaAndroid.kaydet(filename, b64);
+    if (s !== 'ok') throw new Error(s);
+    return { status: 'saved' };
+  }
   const blob = data instanceof Blob ? data : new Blob([data]), url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   return { status: 'saved' };

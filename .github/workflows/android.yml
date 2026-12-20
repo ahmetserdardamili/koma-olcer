@@ -1,0 +1,70 @@
+name: Android APK
+
+# Sayfa ya da Android kabuğu değişince APK'yı yeniden derler ve
+# "android" adlı sürümün KomaOlcer.apk dosyasını günceller:
+# https://github.com/ahmetserdardamili/koma-olcer/releases/download/android/KomaOlcer.apk
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Sayfayı uygulamaya koy
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/index.html
+
+      - name: İmza anahtarı
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/koma.p12"
+            echo "KS_FILE=$RUNNER_TEMP/koma.p12" >> "$GITHUB_ENV"
+            echo "Kalıcı imza anahtarı kullanılıyor."
+          else
+            echo "::warning::ANDROID_KEYSTORE_B64 tanımlı değil; APK geçici hata ayıklama anahtarıyla imzalanıyor (güncellemede önce kaldırmak gerekir)."
+          fi
+
+      - name: Derle
+        working-directory: android
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          [ -n "$KS_FILE" ] || unset KS_PASS
+          gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/KomaOlcer.apk"
+
+      - name: Sürümü güncelle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOT="Koma Ölçer Android uygulaması (derleme ${GITHUB_RUN_NUMBER}, $(date -u +%Y-%m-%d)). Telefonda KomaOlcer.apk dosyasını indirip açın; gerekirse 'bilinmeyen kaynaklardan yükleme' iznini verin."
+          if gh release view android >/dev/null 2>&1; then
+            gh release upload android "$RUNNER_TEMP/KomaOlcer.apk" --clobber
+            gh release edit android --notes "$NOT"
+          else
+            gh release create android "$RUNNER_TEMP/KomaOlcer.apk" --title "Android uygulaması" --notes "$NOT" --latest
+          fi

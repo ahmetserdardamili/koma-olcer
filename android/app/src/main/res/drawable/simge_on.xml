@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108x108 uyarlanabilir simge: perde izi gibi kıvrılan bir çizgi ve üstünde bir nota -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFF6E6" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M30,70 C36,70 38,62 44,62 S52,70 58,66 S66,54 78,54" />
+    <path android:fillColor="#FFF6E6"
+        android:pathData="M57,32 L60,32 L60,58 L57,58 Z M60,32 C66,35 71,39 69,47 C68,43 65,40 60,39 Z M47,58.5 A6.2,4.4 -22 1,0 59.4,58.5 A6.2,4.4 -22 1,0 47,58.5 Z" />
+</vector>
